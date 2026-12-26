@@ -18,6 +18,8 @@ Desain sengaja sederhana:
 
 - Pendatang kedua LANGSUNG KELUAR, tidak mengantre. Untuk job terjadwal,
   mengantre justru salah — run berikutnya menumpuk di belakang run 3 jam.
+  Satu pengecualian: run panjang boleh MENUNGGU pemegang pendek
+  (SHORT_HOLDERS) melepas kunci, dengan batas waktu — lihat acquire().
 - Kunci basi WAJIB ditangani, bukan kasus teoretis: di proyek ini pernah ada
   proses zombie yang "hidup" 21 jam, dan restart Flask pernah membunuh anak
   prosesnya di tengah jalan. Tanpa penanganan, satu crash mengunci selamanya.
@@ -39,6 +41,14 @@ LOCK_PATH = Path(__file__).resolve().parent.parent / ".cache" / "pipeline.lock"
 # tua dari ini dianggap basi walau pid-nya masih hidup -- pid bisa terpakai
 # ulang oleh proses lain setelah crash.
 DEFAULT_MAX_AGE_S = 5 * 3600
+
+# Pemegang kunci yang pekerjaannya menit, bukan jam, sehingga aman (dan
+# perlu) ditunggu oleh run yang lebih panjang -- dipakai sebagai `wait_for`
+# di acquire() dan oleh pemeriksaan awal POST /api/refresh/<mode>.
+SHORT_HOLDERS = frozenset({"refresh_layer1.py"})
+
+# Jeda antar percobaan saat menunggu pemegang pendek (lihat acquire()).
+WAIT_POLL_S = 2.0
 
 
 class AlreadyRunning(RuntimeError):
@@ -110,11 +120,54 @@ def read_lock(max_age_s: float = DEFAULT_MAX_AGE_S) -> dict | None:
     return info
 
 
-def acquire(script: str, max_age_s: float = DEFAULT_MAX_AGE_S, force: bool = False) -> None:
+def acquire(
+    script: str,
+    max_age_s: float = DEFAULT_MAX_AGE_S,
+    force: bool = False,
+    wait_for: set[str] | tuple[str, ...] | None = None,
+    wait_s: float = 0.0,
+) -> float:
     """Ambil kunci, atau lempar AlreadyRunning kalau proses lain memegangnya.
+    Mengembalikan berapa detik lamanya menunggu (0 kalau langsung dapat).
 
     force=True membuang kunci yang ada tanpa bertanya -- hanya untuk pemulihan
-    manual, jangan dipakai di job terjadwal."""
+    manual, jangan dipakai di job terjadwal.
+
+    wait_for + wait_s adalah pengecualian atas "pendatang kedua langsung
+    keluar": selama kunci dipegang script yang namanya ada di wait_for,
+    percobaan diulang tiap WAIT_POLL_S sampai wait_s habis, baru setelah itu
+    AlreadyRunning dilempar seperti biasa. Pemegang lain tetap ditolak
+    seketika, jadi ini bukan antrean — tidak ada run yang menumpuk di belakang
+    run 3 jam.
+
+    Kenapa perlu: sejak 15 Agustus 2026 (8 kali, terakhir 22 Des) task
+    Layer 1 dan task pipeline penuh dinyalakan Task Scheduler PADA DETIK YANG
+    SAMA saat PC bangun tidur ("run as soon as possible after a scheduled
+    start is missed"). Keduanya menghabiskan ~1 menit untuk import sebelum
+    sampai ke sini, Layer 1 tiba ~1 detik lebih dulu, dan pipeline penuh —
+    yang sehari sekali dan berjam-jam — gagal total karena kalah balapan
+    dengan pekerjaan 1 menit. Padahal Layer 1 selesai sendiri beberapa menit
+    kemudian; menunggu itu jauh lebih murah daripada kehilangan run harian."""
+    deadline = time.monotonic() + wait_s if wait_s > 0 else None
+    waited_from = None
+    while True:
+        try:
+            _acquire_once(script, max_age_s, force)
+        except AlreadyRunning as exc:
+            if (deadline is None or time.monotonic() >= deadline
+                    or (exc.info or {}).get("script") not in (wait_for or ())):
+                raise
+        else:
+            return 0.0 if waited_from is None else time.monotonic() - waited_from
+        waited_from = waited_from if waited_from is not None else time.monotonic()
+        # Hak force cuma berlaku di percobaan pertama: di percobaan berikutnya
+        # kunci yang ada bisa saja sudah dipegang run lain yang SAH.
+        force = False
+        time.sleep(WAIT_POLL_S)
+
+
+def _acquire_once(script: str, max_age_s: float, force: bool) -> None:
+    """Satu percobaan ambil kunci."""
     LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     if force:

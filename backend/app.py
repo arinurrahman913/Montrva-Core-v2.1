@@ -624,7 +624,15 @@ def start_refresh(mode: str):
         # 2026-08-01. Kalau _refresh_state bilang tidak running tapi kunci ada,
         # pemegangnya pasti proses lain.
         active = runlock.read_lock()
-        if active is not None:
+        # Satu pengecualian untuk mode="full": kalau yang memegang kunci HANYA
+        # Layer 1 (pekerjaan menit), run tetap dinyalakan -- script-nya
+        # menunggu Layer 1 selesai (wait_for di runlock.acquire). Ditolak 409
+        # di sini berarti tidak ada run yang pernah dimulai, sementara tombol
+        # Generate tetap berputar "Generating (full)…" sampai Layer 1 selesai
+        # lalu menampilkan "✕" tanpa keterangan. Tabrakan ini terutama terjadi
+        # tepat setelah PC bangun tidur: task Layer 1 yang terlewat dinyalakan
+        # pada menit yang sama dengan user membuka dashboard.
+        if active is not None and not (mode == "full" and active.get("script") in runlock.SHORT_HOLDERS):
             return jsonify({
                 "running": True, "already": True, "external": True, "mode": None,
                 "message": f"Run lain sedang jalan di luar dashboard: {active.get('script')} "

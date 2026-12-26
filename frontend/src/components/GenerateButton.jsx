@@ -66,6 +66,14 @@ export default function GenerateButton() {
       setResult({ ok: false, message: resp.error })
       return
     }
+    // 409 = backend menolak karena ada run lain (lihat start_refresh di
+    // backend/app.py); alasannya ada di `message`. Tampilkan itu — jangan
+    // melacak run yang tidak pernah dinyalakan: dulu tombol berputar
+    // "Generating…" sampai run ORANG LAIN selesai, lalu "✕" tanpa keterangan.
+    if (!resp?.started) {
+      setResult({ ok: false, message: resp?.message || 'Run lain sedang jalan.' })
+      return
+    }
     beginTracking(m, Date.now(), s)
   }
 

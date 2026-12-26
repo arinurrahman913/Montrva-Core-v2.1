@@ -99,6 +99,12 @@ SCREENING_LIMIT = int(_screening_limit_raw) if _screening_limit_raw else None
 # seluruh universe kalau user cuma mau fokus satu sektor lewat dashboard.
 SCREENING_SECTOR = os.environ.get("SCREENING_SECTOR") or None
 
+# Berapa lama run ini boleh menunggu Layer 1 melepas kunci (lihat `wait_for`
+# di runlock.acquire). Harus melewati batas 10 menit task
+# Montrva-Layer1-Refresh: kalau Layer 1 menggantung, Task Scheduler membunuhnya
+# di titik itu, pid-nya mati, kuncinya dianggap basi, dan run ini lanjut.
+WAIT_FOR_SHORT_HOLDERS_S = 15 * 60
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(message)s",
@@ -164,6 +170,33 @@ def _atomic_write(path: Path, data: dict) -> None:
     os.replace(tmp, path)
 
 
+def _prevent_idle_sleep():
+    """Windows: cegah PC tidur karena IDLE selama run ini; kembalikan fungsi
+    pembatalnya (None kalau bukan Windows).
+
+    Kenapa: run 7 November 2026 (06:00) berhenti tanpa satu baris log pun.
+    Event log sistem mencatat "The system is entering sleep. Sleep Reason:
+    System Idle" pukul 09:40 — 3,5 jam setelah run mulai, di tengah Evidence.
+    Run penuh all-or-nothing, jadi pekerjaan itu hilang seluruhnya dan
+    dashboard/data tetap kosong. Task-nya memang tidak membangunkan PC
+    (WakeToRun=False), tapi tidak ada yang mencegah PC tidur KEMBALI di tengah
+    jalan.
+
+    ES_CONTINUOUS berlaku per-thread dan gugur sendiri saat thread ini mati
+    (selesai normal, dibunuh Task Scheduler, maupun os._exit di bawah), jadi
+    tidak ada keadaan "PC tidak pernah tidur lagi" yang bisa tertinggal.
+    Ini tidak mencegah tidur karena lid ditutup atau user memilih Sleep —
+    dan memang bukan urusan script ini."""
+    if os.name != "nt":
+        return None
+    import ctypes
+
+    ES_CONTINUOUS = 0x80000000
+    ES_SYSTEM_REQUIRED = 0x00000001
+    ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+    return lambda: ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+
+
 def main() -> int:
     # Kunci eksklusif: run ini menulis 10 file tahap di AKHIR, jadi run kedua
     # yang tumpang-tindih bisa meninggalkan campuran dua sesi di
@@ -173,16 +206,29 @@ def main() -> int:
     # selalu dipicu sengaja (manual atau tombol Generate), jadi kalau ditolak
     # pemanggilnya memang perlu tahu.
     force = "--force-unlock" in sys.argv
+    # Layer 1 yang sedang jalan DITUNGGU (paling lama
+    # WAIT_FOR_SHORT_HOLDERS_S), bukan ditolak: itu yang membuat setiap run
+    # harian gagal sejak Okt 2026 — dia dan task Layer 1 dinyalakan bersamaan
+    # saat PC bangun tidur, dan Layer 1 selalu tiba di kunci ~1 detik lebih
+    # dulu (lihat docstring runlock.acquire).
     try:
-        runlock.acquire("refresh_full_pipeline.py", force=force)
+        waited = runlock.acquire(
+            "refresh_full_pipeline.py", force=force,
+            wait_for=runlock.SHORT_HOLDERS, wait_s=WAIT_FOR_SHORT_HOLDERS_S,
+        )
     except runlock.AlreadyRunning as exc:
         log.error(str(exc))
         return 2
+    if waited:
+        log.info(f"Menunggu {waited:.0f}s sampai Layer 1 melepas kunci; mulai sekarang")
 
+    stop_keep_awake = _prevent_idle_sleep()
     try:
         return _run()
     finally:
         runlock.release()
+        if stop_keep_awake:
+            stop_keep_awake()
 
 
 def _run() -> int:
