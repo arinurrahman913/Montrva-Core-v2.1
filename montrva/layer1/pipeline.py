@@ -16,6 +16,8 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
+import numpy as np
+
 from .sources import yahoo
 from .components import (
     business_cycle_stage,
@@ -82,8 +84,9 @@ WEIGHTS = {
     "market_sentiment": 0.027,
 }
 
-# Cadence (hari) dipakai buat klasifikasi data_freshness: fresh ≤1.5×cadence,
-# acceptable ≤3×cadence, selain itu stale. macro_calendar dikecualikan
+# Cadence (hari) menentukan batas data_freshness di _classify_freshness:
+# harian dihitung dalam HARI BURSA, mingguan 1.5x/3x cadence (hari kalender),
+# bulanan memakai MONTHLY_LIMIT_DAYS. macro_calendar dikecualikan
 # (forward-looking, bukan data yang "menua").
 CADENCE_DAYS = {
     "yield_curve": 1,
@@ -99,6 +102,13 @@ CADENCE_DAYS = {
     "liquidity_conditions": 7,   # berbasis WALCL (mingguan), lebih sering dari M2SL (bulanan)
     "business_cycle_stage": 30,  # berbasis INDPRO (bulanan), paling sering dari GDP (kuartalan)
 }
+
+
+# Harian: FRED terbit telat satu hari bursa, jadi umur 2 hari bursa masih normal.
+DAILY_LIMIT_BDAYS = (2, 4)
+# Bulanan: tanggal observasi = AWAL bulan dan terbit ~6 minggu kemudian, jadi
+# rilis TERBARU pun bisa berumur sampai ~80 hari.
+MONTHLY_LIMIT_DAYS = (80, 110)
 
 
 def _freshness_anchor_date(reading: ComponentReading) -> date | None:
@@ -125,10 +135,16 @@ def _classify_freshness(name: str, reading: ComponentReading, today: date) -> st
     cadence = CADENCE_DAYS.get(name, 1)
     if anchor is None:
         return "stale"
-    age_days = (today - anchor).days
-    if age_days <= cadence * 1.5:
+    if cadence == 1:
+        age = int(np.busday_count(anchor, today))
+        fresh_limit, acceptable_limit = DAILY_LIMIT_BDAYS
+    else:
+        age = (today - anchor).days
+        fresh_limit, acceptable_limit = (
+            MONTHLY_LIMIT_DAYS if cadence >= 30 else (cadence * 1.5, cadence * 3))
+    if age <= fresh_limit:
         return "fresh"
-    if age_days <= cadence * 3:
+    if age <= acceptable_limit:
         return "acceptable"
     return "stale"
 
@@ -338,9 +354,7 @@ def _build_layer_score(components: dict[str, ComponentReading]) -> LayerScore:
 def _build_context_summary(components: dict, conflicts_found: list[str], layer_score: LayerScore | None = None) -> ContextSummary:
     degraded = [name for name, r in components.items() if r.status in ("degraded", "missing")]
     n_ok = len(components) - len(degraded)
-    # Confidence: komponen degraded (punya data parsial) dapat kredit separuh,
-    # bukan disamakan dengan missing (nihil data) — dulu keduanya dihitung 0.
-    n_degraded_only = sum(1 for r in components.values() if r.status == "degraded")
+    stale = [name for name, r in components.items() if r.data_freshness == "stale"]
 
     parts = []
     yc = components["yield_curve"]
@@ -363,9 +377,13 @@ def _build_context_summary(components: dict, conflicts_found: list[str], layer_s
     if degraded:
         narrative += f" {len(degraded)} dari {len(components)} komponen degraded/missing: {', '.join(degraded)}."
 
-    if n_ok == len(components):
+    # Rata-rata confidence per komponen (missing = 0), sehingga data basi ikut
+    # menurunkan angka keseluruhan, bukan cuma status.
+    score = sum(r.confidence or 0.0 for r in components.values()) / len(components)
+
+    if n_ok == len(components) and not stale and score >= 90:
         band = "high"
-    elif n_ok >= len(components) * 0.75:
+    elif n_ok >= len(components) * 0.75 and score >= 75:
         band = "medium"
     else:
         band = "low"
@@ -381,6 +399,8 @@ def _build_context_summary(components: dict, conflicts_found: list[str], layer_s
     if freshness_tally:
         freshness_parts = ", ".join(f"{count} {label}" for label, count in freshness_tally.items())
         reasons.append(f"Data freshness: {freshness_parts}")
+    if stale:
+        reasons.append(f"Data basi: {', '.join(stale)}")
     if conflicts_found:
         reasons.append(f"{len(conflicts_found)} konflik terdeteksi: {'; '.join(conflicts_found)}")
     else:
@@ -392,7 +412,7 @@ def _build_context_summary(components: dict, conflicts_found: list[str], layer_s
     return ContextSummary(
         method_version=CONTEXT_SUMMARY_METHOD_VERSION,
         narrative=narrative,
-        confidence=Confidence(score=(n_ok + 0.5 * n_degraded_only) / len(components) * 100.0, band=band, limiters=degraded, reasons=reasons),
+        confidence=Confidence(score=score, band=band, limiters=list(dict.fromkeys(degraded + stale)), reasons=reasons),
         components_degraded=degraded,
         executive_summary=executive_summary,
     )
