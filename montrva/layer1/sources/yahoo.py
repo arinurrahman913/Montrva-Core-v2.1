@@ -72,7 +72,13 @@ def _record_stale(ticker: str, age_seconds: float) -> None:
 def _to_frame(payload: str) -> pd.DataFrame:
     df = pd.read_json(io.StringIO(payload), orient="split")
     df.index = pd.to_datetime(df.index)
-    return df
+    return _drop_empty_bars(df)
+
+
+def _drop_empty_bars(df: pd.DataFrame) -> pd.DataFrame:
+    """Buang bar tanpa harga tutup. NaN tidak melempar error saat dibandingkan,
+    jadi komponen bisa menyimpulkan "normal"/"sideways" dengan status ok."""
+    return df.dropna(subset=["Close"])
 
 
 def history(ticker: str, period: str = "1y", interval: str = "1d") -> pd.DataFrame:
@@ -90,6 +96,8 @@ def history(ticker: str, period: str = "1y", interval: str = "1d") -> pd.DataFra
         df = retry(lambda: yf.Ticker(ticker).history(period=period, interval=interval),
                    retries=HISTORY_RETRIES, backoff_seconds=HISTORY_BACKOFF_SECONDS,
                    label=f"layer1_history:{ticker}")
+        if df is not None and not df.empty:
+            df = _drop_empty_bars(df)
         if df is None or df.empty:
             raise ValueError(f"no data returned for {ticker}")
     except Exception:

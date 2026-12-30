@@ -24,12 +24,15 @@ SERIES = {
     "T10Y2Y": "T10Y2Y", # 10Y-2Y spread
 }
 
+# Delta 3 bulan butuh >= 90 hari kalender (~63 hari bursa, plus libur '.').
+HISTORY_LIMIT = 100
+
 
 def compute() -> ComponentReading:
     try:
-        obs_spread = fred.series_observations(SERIES["T10Y2Y"], limit=50)
-        obs_2y = fred.series_observations(SERIES["T2Y"], limit=50)
-        obs_10y = fred.series_observations(SERIES["T10Y"], limit=50)
+        obs_spread = fred.series_observations(SERIES["T10Y2Y"], limit=HISTORY_LIMIT)
+        obs_2y = fred.series_observations(SERIES["T2Y"], limit=HISTORY_LIMIT)
+        obs_10y = fred.series_observations(SERIES["T10Y"], limit=HISTORY_LIMIT)
     except Exception as exc:
         return missing(NAME, "direct", f"FRED yield curves gagal ditarik: {exc}")
 

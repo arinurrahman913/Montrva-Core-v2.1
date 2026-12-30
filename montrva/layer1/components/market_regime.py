@@ -16,13 +16,13 @@ METHOD_VERSION = "1.1.0"  # Reasoning layer tambahan; formula MA tetap v1.0
 RAW_SCORE = {"bull": 90.0, "sideways": 50.0, "bear": 10.0}
 
 
-def _direction_of(reading: ComponentReading | None) -> str | None:
+def _direction_of(name: str, reading: ComponentReading | None) -> str | None:
     """Arah sinyal suatu komponen (bullish/bearish/neutral) berdasarkan value yang ada."""
     if not reading or reading.status != "ok":
         return None
     v = reading.value or {}
 
-    if reading.name == "volatility_index":
+    if name == "volatility_index":
         level = v.get("level")
         if level == "low":
             return "bullish"
@@ -30,7 +30,7 @@ def _direction_of(reading: ComponentReading | None) -> str | None:
             return "bearish"
         return "neutral"
 
-    if reading.name == "market_breadth" or "breadth" in reading.name:
+    if name == "market_breadth":
         pct = v.get("pct_above_ma200")
         if pct is not None:
             if pct >= 60:
@@ -39,12 +39,12 @@ def _direction_of(reading: ComponentReading | None) -> str | None:
                 return "bearish"
             return "neutral"
 
-    if reading.name == "liquidity_conditions":
+    if name == "liquidity_conditions":
         if v.get("tightening"):
             return "bearish"
         return "bullish"
 
-    if reading.name == "credit_spread":
+    if name == "credit_spread":
         level = v.get("level")
         if level == "tight":
             return "bullish"
@@ -52,7 +52,7 @@ def _direction_of(reading: ComponentReading | None) -> str | None:
             return "bearish"
         return "neutral"
 
-    if reading.name == "currency_dxy":
+    if name == "currency_dxy":
         chg = v.get("change_30d_pct")
         if chg is not None:
             if chg > 1.0:
@@ -61,9 +61,9 @@ def _direction_of(reading: ComponentReading | None) -> str | None:
                 return "bullish"
         return "neutral"
 
-    if reading.name == "business_cycle_stage":
+    if name == "business_cycle_stage":
         stage = v.get("stage")
-        if stage in ("early-expansion", "mid-cycle"):
+        if stage in ("early-cycle", "mid-cycle"):
             return "bullish"
         if stage in ("late-cycle", "recession"):
             return "bearish"
@@ -82,7 +82,7 @@ def enrich_regime_aggregation(regime_reading: ComponentReading, components: dict
     for name in ["volatility_index", "market_breadth", "liquidity_conditions", "credit_spread", "currency_dxy", "business_cycle_stage"]:
         c = components.get(name)
         if c:
-            d = _direction_of(c)
+            d = _direction_of(name, c)
             if d:
                 signals[name] = d
 
