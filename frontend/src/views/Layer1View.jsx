@@ -41,11 +41,13 @@ export default function Layer1View() {
     <>
       <StatCards stats={stats} />
 
+      <div className="chart-pair">
       <Layer1ScoreTrend history={Array.isArray(history) ? history : []} />
 
       {data.spx_history && Array.isArray(history) && (
         <Layer1PerformanceChart spxHistory={data.spx_history} layerHistory={history} />
       )}
+      </div>
 
       {layerScore && layerScore.contributions?.length > 0 && (
         <div className="chart-row">

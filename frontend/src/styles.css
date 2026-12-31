@@ -801,3 +801,16 @@ tr.expand-row td{white-space:normal}
    disembunyikan: yang perlu dilihat justru bahwa ia ada dan diam. */
 .ar-dead{opacity:.38}
 .ar-count{display:block;font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:3px}
+
+/* grafik-pair */
+.chart-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:10px;margin-bottom:16px}
+.chart-pair>*{min-width:0;margin:0;background:#000;border:1px solid #3a3f4a;border-radius:2px}
+.chart-pair .chart-title{color:#FFA028}
+
+/* pembanding */
+.cmp-bar{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.cmp-bar button{background:none;border:1px solid #2a3140;color:#93a0b4;font-size:11px;padding:4px 8px;cursor:pointer}
+.cmp-bar button.cmp-on{border-color:#FFA028;color:#FFA028}
+.cmp-bar button:disabled{opacity:.35}
+.cmp-label{font-size:11px;color:#93a0b4;margin:6px 0 2px}
+.cmp-stats{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;font-weight:700;margin-top:8px}

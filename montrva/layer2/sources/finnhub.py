@@ -51,7 +51,7 @@ FINNHUB_RETRY_BACKOFF_SECONDS = 3.0
 # Lihat docstring fetch_company_news untuk kenapa 36 jam (naik dari 12 jam,
 # 2026-08-02) — singkatnya: TTL 12 jam LEBIH PENDEK dari jarak antar-run
 # harian, jadi cache-nya dijamin selalu kedaluwarsa tepat sebelum dipakai.
-FINNHUB_NEWS_CACHE_TTL = float(os.environ.get("FINNHUB_NEWS_CACHE_TTL", 36 * 3600))
+FINNHUB_NEWS_CACHE_TTL = float(os.environ.get("FINNHUB_NEWS_CACHE_TTL", 72 * 3600))
 
 _last_call_time = None
 # Evidence sekarang fetch multi-ticker concurrent (lihat evidence.py

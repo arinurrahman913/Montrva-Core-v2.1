@@ -40,7 +40,7 @@ CROSS_REFERENCE_REVENUE_THRESHOLD_PCT = 15.0
 # thread-safe (lock) khusus supaya loop ini bisa dijalankan concurrent tanpa
 # nembus limit resmi masing-masing provider. 5 dipilih moderat: cukup buat
 # overlap I/O-wait tanpa kelihatan seperti burst/spam ke provider gratis ini.
-EVIDENCE_WORKERS = int(os.environ.get("EVIDENCE_WORKERS", "5"))
+EVIDENCE_WORKERS = int(os.environ.get("EVIDENCE_WORKERS", "8"))
 
 
 def _fmt_money(v: float) -> str:

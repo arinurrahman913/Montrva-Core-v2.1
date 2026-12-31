@@ -1085,6 +1085,25 @@ def _warm_cache() -> None:
     print(f"[warm_cache] selesai dalam {time.time() - t0:.1f}s", file=sys.stderr)
 
 
+@app.get("/api/benchmarks")
+def api_benchmarks():
+    """Penutupan harian aset pembanding untuk grafik Layer 1 (cache Yahoo layer1)."""
+    from montrva.layer1.sources import yahoo
+
+    tickers = {"S&P 500": "^GSPC", "Nasdaq": "^IXIC", "Dow": "^DJI", "Russell 2000": "^RUT",
+               "VIX": "^VIX", "DXY": "DX-Y.NYB", "Yield 10Y": "^TNX", "Emas": "GC=F",
+               "Bitcoin": "BTC-USD"}
+    out = {}
+    for name, ticker in tickers.items():
+        try:
+            close = yahoo.history(ticker, period="1y")["Close"].dropna()
+            out[name] = [[d.strftime("%Y-%m-%d"), float(v)] for d, v in close.items()]
+        except Exception:  # satu sumber gagal tidak boleh menjatuhkan yang lain
+            app.logger.warning("benchmark %s gagal diambil", ticker, exc_info=True)
+            out[name] = []
+    return jsonify(out)
+
+
 if __name__ == "__main__":
     # Audit item C7: dashboard ini diasumsikan local-only di seluruh
     # codebase (lihat personal_routes.py -- holdings.json portofolio riil
