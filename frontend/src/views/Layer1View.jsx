@@ -9,6 +9,7 @@ import Layer1ComponentModal from '../components/Layer1ComponentModal'
 import StatDetailModal from '../components/StatDetailModal'
 import Sparkline, { InputBar } from '../components/Sparkline'
 import Icon from '../components/Icon'
+import Heatmap from '../components/Heatmap'
 import { describeComponent, deltaArrow, componentIcon } from '../layer1meta'
 
 export default function Layer1View() {
@@ -42,7 +43,10 @@ export default function Layer1View() {
       <StatCards stats={stats} />
 
       <div className="chart-pair">
-      <Layer1ScoreTrend history={Array.isArray(history) ? history : []} />
+      <div className="hm-col">
+        <Layer1ScoreTrend history={Array.isArray(history) ? history : []} />
+        <Heatmap />
+      </div>
 
       {data.spx_history && Array.isArray(history) && (
         <Layer1PerformanceChart spxHistory={data.spx_history} layerHistory={history} />

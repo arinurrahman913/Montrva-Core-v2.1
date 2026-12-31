@@ -1104,6 +1104,14 @@ def api_benchmarks():
     return jsonify(out)
 
 
+@app.route("/api/heatmap")
+def api_heatmap():
+    path = DATA_DIR / "heatmap.json"
+    if not path.exists():
+        return {"error": "heatmap.json belum ada"}, 404
+    return app.response_class(path.read_bytes(), mimetype="application/json")
+
+
 if __name__ == "__main__":
     # Audit item C7: dashboard ini diasumsikan local-only di seluruh
     # codebase (lihat personal_routes.py -- holdings.json portofolio riil

@@ -43,6 +43,7 @@ sys.path.insert(0, str(ROOT))
 
 from montrva import runlock  # noqa: E402
 from montrva.json_safe import dump_safe  # noqa: E402
+from montrva import heatmap  # noqa: E402
 from montrva.layer1 import historical as layer1_historical  # noqa: E402
 from montrva.layer1.pipeline import build_market_context_package  # noqa: E402
 from montrva.layer1.benchmark_history import sync_benchmark_history  # noqa: E402
@@ -266,6 +267,11 @@ def _run() -> int:
             f"Benchmark: deret indeks {len(benchmark_series)} bar"
             + (f" ({min(benchmark_series)} s/d {max(benchmark_series)})" if benchmark_series else " — KOSONG")
         )
+
+        try:
+            heatmap.refresh()
+        except Exception as exc:
+            log.warning(f"Heatmap dilewati -- {exc}")
 
         evidence_packages = run_evidence(screening_result)
         log.info(f"Evidence: {len(evidence_packages)} packages")

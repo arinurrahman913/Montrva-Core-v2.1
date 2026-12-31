@@ -1,0 +1,13 @@
+.hm-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hm{background:#000;border:1px solid #333;font-family:var(--mono);color:#fff;padding-bottom:8px}
+.hm-head{background:#ff9f1a;color:#000;font-size:11px;font-weight:700;padding:5px 10px}
+.hm-bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px}
+.hm-bar button{background:#000;color:#bbb;border:1px solid #444;font:700 11px var(--mono);padding:4px 9px;margin-right:3px;cursor:pointer}
+.hm-bar button.on{border-color:#ff9f1a;color:#ff9f1a}
+.hm-region{color:#ff9f1a;font-size:10px;padding:6px 8px 3px;text-transform:uppercase}
+.hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:2px;padding:0 8px}
+.hm-tile{display:flex;flex-direction:column;padding:5px 7px;min-width:0}
+.hm-tile b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hm-tile strong{font-size:14px}
+.hm-tile small{font-size:9px;color:#ddd}
+.hm-empty{padding:14px 10px;color:#aaa;font-size:11px}

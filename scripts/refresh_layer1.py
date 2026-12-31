@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from montrva import runlock  # noqa: E402
+from montrva import heatmap, runlock  # noqa: E402
 from montrva.json_safe import dumps_safe  # noqa: E402
 from montrva.layer1 import historical as layer1_historical  # noqa: E402
 from montrva.layer1.pipeline import build_market_context_package  # noqa: E402
@@ -75,6 +75,10 @@ def main() -> int:
         data = pkg.to_dict()
         _atomic_write(OUT_PATH, data)
         layer1_historical.append_entry(HISTORY_PATH, pkg)
+        try:
+            heatmap.refresh()
+        except Exception as exc:
+            print(f"Heatmap dilewati -- {exc}")
     finally:
         runlock.release()
 
