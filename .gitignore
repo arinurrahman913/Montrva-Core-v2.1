@@ -26,3 +26,5 @@ logs/
 # publish" seperti dashboard/data/*.json lainnya: holdings.json membocorkan
 # portofolio riil kalau sampai ter-commit, bahkan di repo privat sekalipun.
 dashboard/data/personal/
+
+*.bak
