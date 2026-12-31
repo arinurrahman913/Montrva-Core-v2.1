@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import logo from '../assets/montrva-logo.png'
 
 // Halaman yang tahapnya TETAP DIHITUNG pipeline tapi nav-nya disembunyikan
 // (15 Agu 2026, atas permintaan pengguna). Menghapus itemnya dari daftar di
@@ -95,20 +96,10 @@ export default function Sidebar({ activeView, onSelect, personalEnabled }) {
   return (
     <div className="sidebar">
       <div className="brand">
-        {/* Monogram digambar inline sebagai SVG, bukan berkas gambar: ukurannya
-            ~600 byte, ikut warna tema lewat currentColor-nya sendiri, dan tetap
-            tajam di layar berapa pun DPR tanpa perlu varian @2x. Bentuk M/V di
-            sini PENDEKATAN dari logo — begitu ada berkas SVG aslinya, ganti isi
-            <svg> ini saja, sisa markup tidak perlu berubah. */}
-        <svg className="brand-mark" viewBox="0 0 60 60" role="img" aria-label="Monogram MONTRVA">
-          <circle cx="30" cy="30" r="26" fill="none" stroke="var(--gold-dim)" strokeWidth="1.4" />
-          <text x="29" y="41" textAnchor="middle" fontFamily="Georgia, serif" fontSize="31" fill="var(--gold)">M</text>
-          <text x="37" y="43" textAnchor="middle" fontFamily="Georgia, serif" fontSize="25" fill="var(--gold-dim)">V</text>
-        </svg>
-        <div className="brand-name">MONTRVA</div>
+        <img className="brand-logo" src={logo} alt="MONTRVA" style={{ display: 'block', width: 150, maxWidth: '100%', margin: '0 auto' }} />
         <div className="brand-rule" />
-        <div className="brand-sub">Market Intelligence</div>
-        <div className="brand-sub">&amp; Research</div>
+        <div className="brand-sub" style={{ fontFamily: 'var(--sans)', fontSize: 12, fontWeight: 600, color: '#fff', letterSpacing: '.12em', textIndent: '.12em', lineHeight: 1.7 }}>Market Intelligence</div>
+        <div className="brand-sub" style={{ fontFamily: 'var(--sans)', fontSize: 12, fontWeight: 600, color: '#fff', letterSpacing: '.12em', textIndent: '.12em', lineHeight: 1.7 }}>&amp; Research</div>
       </div>
 
       {groups.map((group) => (
