@@ -165,7 +165,7 @@ export function describeComponent(key, c) {
         unit: 'bps OAS',
         delta: { text: warn ? `⚠ ${sgn(mom, 0)} bps/30h` : `${cap(v.level)} · ${sgn(mom, 0)} bps/30h`, dir: mom > 5 ? 'down' : mom < -5 ? 'up' : 'flat' },
         stats: [
-          { l: 'Persentil 5Y', v: `${Math.round((v.percentile_5y ?? 0) * 100)}%` },
+          { l: 'Persentil 3 th', v: `${Math.round((v.percentile_5y ?? 0) * 100)}%` },
           { l: 'Momentum 30h', v: `${sgn(mom, 0)} bps` },
           { l: 'Level', v: cap(v.level) },
         ],

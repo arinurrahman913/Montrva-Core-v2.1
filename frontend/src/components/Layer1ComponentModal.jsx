@@ -140,6 +140,79 @@ function CommodityVisual({ v }) {
   )
 }
 
+const signed = (n) => `${n > 0 ? '+' : ''}${n}`
+const worse = (n) => (n > 0 ? 'bbg-no' : n < 0 ? 'bbg-ok' : '')
+
+function CreditVisual({ v }) {
+  const h = v.history
+  const all = h.map((x) => x[1])
+  const lo = Math.min(...all)
+  const span = Math.max(...all) - lo || 1
+  const y = (b) => 150 - ((b - lo) / span) * 140
+  const points = h.map((x, i) => `${(i / Math.max(h.length - 1, 1)) * 600},${y(x[1])}`).join(' ')
+  const ccc = v.ladder.find((r) => r.series === 'BAMLH0A3HYC')
+  const bb = v.ladder.find((r) => r.series === 'BAMLH0A1HYBB')
+  const maxChg = Math.max(...v.changes.map((c) => Math.abs(c[1])), 1)
+  const flags = [
+    ['Level di atas persentil 75', v.level === 'wide'],
+    ['Melebar 20 bps atau lebih dalam 30 hari', v.rising_fast],
+    ['CCC melebar lebih cepat dari BB (1 bulan)', ccc && bb ? ccc.m1 > 0 && ccc.m1 > bb.m1 : null],
+  ]
+  return (
+    <div className="msection">
+      <div className="msection-title">Posisi spread: persentil {Math.round(v.percentile_5y * 100)}</div>
+      <div className="cs-gauge">
+        <span>SEMPIT</span><span>NORMAL</span><span>LEBAR</span>
+        <i style={{ left: `${v.percentile_5y * 100}%` }} />
+      </div>
+
+      <div className="msection-title">Riwayat (bps), {h[0][0]} sampai {h[h.length - 1][0]}</div>
+      <svg className="cs-chart" viewBox="0 0 600 160" preserveAspectRatio="none">
+        {[[v.tight_bps, '#22d66b'], [v.wide_bps, '#ff4d4d']].map(([b, c]) => (
+          <line key={c} x1="0" x2="600" y1={y(b)} y2={y(b)} stroke={c} strokeDasharray="6 6" vectorEffect="non-scaling-stroke" />
+        ))}
+        <polyline points={points} fill="none" stroke="#ff9e1b" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <p className="narrative">Terendah {lo}, tertinggi {Math.max(...all)}. Batas sempit {v.tight_bps}, batas lebar {v.wide_bps}.</p>
+
+      <div className="msection-title">Tangga kredit</div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Peringkat</th><th>Spread</th><th>1 mgg</th><th>1 bln</th><th>Persentil</th></tr></thead>
+          <tbody>
+            {v.ladder.map((r) => (
+              <tr key={r.series} style={{ cursor: 'default' }}>
+                <td>{r.name}</td>
+                <td>{r.bps}</td>
+                <td className={worse(r.w1)}>{signed(r.w1)}</td>
+                <td className={worse(r.m1)}>{signed(r.m1)}</td>
+                <td className={r.percentile >= 0.75 ? 'bbg-no' : ''}>{Math.round(r.percentile * 100)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="msection-title">Perubahan</div>
+      {v.changes.map(([label, n]) => (
+        <div key={label} className="cs-chg">
+          <span>{label}</span>
+          <div><i className={n > 0 ? 'up' : 'down'} style={{ width: `${(Math.abs(n) / maxChg) * 50}%` }} /></div>
+          <b className={worse(n)}>{signed(n)} bps</b>
+        </div>
+      ))}
+
+      <div className="msection-title">Tanda peringatan</div>
+      {flags.map(([label, on]) => (
+        <div key={label} className="cs-flag">
+          <span>{label}</span>
+          <b className={on ? 'bbg-no' : on === false ? 'bbg-ok' : ''}>{on == null ? '—' : on ? 'YA' : 'TIDAK'}</b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Layer1ComponentModal({ component, onClose }) {
   useEffect(() => {
     function onKey(e) {
@@ -157,7 +230,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -226,6 +299,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
           )}
 
           {c._key === 'business_cycle_stage' && c.value?.signals && <CycleVisual v={c.value} />}
+
+          {c.value?.ladder && <CreditVisual v={c.value} />}
 
           {c.value?.assets && <CommodityVisual v={c.value} />}
 

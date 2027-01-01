@@ -39,6 +39,28 @@ MOMENTUM_WINDOW_DAYS = 30
 RISING_FAST_BPS = 20.0  # Δ 30 hari di atas ini dianggap melebar cepat
 
 
+LADDER = [("Investment grade", "BAMLC0A0CM"), ("BBB", "BAMLC0A4CBBB"), ("BB", "BAMLH0A1HYBB"),
+          ("B", "BAMLH0A2HYB"), ("CCC ke bawah", "BAMLH0A3HYC")]
+
+
+def _change(obs, days):
+    """Perubahan dalam bps terhadap observasi ~`days` hari sebelumnya (obs: terbaru dulu)."""
+    target = (date.fromisoformat(obs[0][0][:10]) - timedelta(days=days)).isoformat()
+    return round((obs[0][1] - fred.observation_near(obs, target)[1]) * 100.0)
+
+
+def _ladder():
+    rows = []
+    for name, series in LADDER:
+        try:  # satu peringkat gagal tidak boleh menjatuhkan komponen
+            obs = fred.series_observations(series, limit=LOOKBACK_OBS)
+            rows.append({"name": name, "series": series, "bps": round(obs[0][1] * 100), "w1": _change(obs, 7),
+                         "m1": _change(obs, 30), "percentile": percentile_rank([v for _, v in obs], obs[0][1])})
+        except Exception as exc:
+            print(f"credit_spread: {series} gagal -- {exc}")
+    return rows
+
+
 def compute() -> ComponentReading:
     try:
         obs = fred.series_observations(SERIES_ID, limit=LOOKBACK_OBS)
@@ -103,6 +125,11 @@ def compute() -> ComponentReading:
             "momentum_direction": mom_dir,
             "rising_fast": rising_fast,
             "summary": summary,
+            "history": [[d[:10], round(v * 100)] for d, v in reversed(obs)],
+            "tight_bps": round(sorted(history_values)[int(0.25 * (len(obs) - 1))] * 100),
+            "wide_bps": round(sorted(history_values)[int(0.75 * (len(obs) - 1))] * 100),
+            "changes": [[label, _change(obs, n)] for label, n in (("1 minggu", 7), ("1 bulan", 30), ("3 bulan", 91), ("1 tahun", 365))],
+            "ladder": _ladder(),
         },
         status="ok",
         kind="direct",
