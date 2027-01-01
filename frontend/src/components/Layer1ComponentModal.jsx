@@ -12,35 +12,76 @@ function formatValue(v) {
   return String(v)
 }
 
+const PHASES = ['early-cycle', 'mid-cycle', 'late-cycle', 'recession']
+const PHASE_COLOR = { 'early-cycle': '#4ade80', 'mid-cycle': '#38bdf8', 'late-cycle': '#ffa028', recession: '#f87171' }
+
+function Trend({ data, color }) {
+  if (!data || data.length < 2) return '—'
+  const min = Math.min(...data), span = Math.max(...data) - min || 1
+  const points = data.map((y, i) => `${(i / (data.length - 1)) * 90},${22 - ((y - min) / span) * 20}`).join(' ')
+  return (
+    <svg width="90" height="24" role="img" aria-label={`Tren 2 tahun: ${data[0]} ke ${data[data.length - 1]}`}>
+      <polyline points={points} fill="none" stroke={color} strokeWidth="1.5" />
+    </svg>
+  )
+}
+
 function CycleVisual({ v }) {
-  const pct = (x) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}%`
-  const claims = v.claims_change_13w_pct
-  const rows = [
-    ['PDB QoQ > 2.5%', pct(v.gdp_qoq_pct), v.gdp_qoq_pct > 2.5],
-    ['Produksi industri YoY > 0%', pct(v.indpro_yoy_pct), v.indpro_yoy_pct > 0],
-    ['Pengangguran tidak naik (> 0.2 poin)', `${v.unemployment_rate.toFixed(1)}%`, !v.unemployment_rising],
-  ]
-  if (claims != null) rows.push(['Klaim pengangguran tidak naik > 10%', pct(claims), claims <= 10])
+  const groups = [...new Set(v.signals.map((x) => x.group))]
+  const ranked = [...PHASES].sort((a, b) => v.phase_pct[b] - v.phase_pct[a])
+  const other = ranked.find((p) => p !== v.stage)
+  const gap = v.phase_pct[v.stage] - v.phase_pct[other]
+  const names = (p) => v.signals.filter((x) => x.vote === p).map((x) => x.label).join(', ') || 'tidak ada'
   return (
     <div className="msection">
-      <div className="msection-title">Posisi siklus &amp; syaratnya</div>
+      <div className="msection-title">Posisi siklus ({v.signals.length} indikator)</div>
       <div className="bbg-phases">
-        {['recession', 'early-cycle', 'mid-cycle', 'late-cycle'].map((p) => (
-          <div key={p} className={p === v.stage ? 'on' : ''}>{p}</div>
+        {PHASES.map((p) => (
+          <div key={p} className={p === v.stage ? 'on' : ''}>{p}<br /><b>{v.phase_pct[p]}%</b></div>
         ))}
       </div>
+      <p className="narrative">
+        Fase terpilih <b>{v.stage}</b>, unggul {gap.toFixed(1)} poin atas {other}.{' '}
+        {gap < 10 ? 'Selisihnya tipis, jadi fase ini mudah berubah.' : 'Selisihnya cukup jelas.'}
+      </p>
+      <p className="narrative"><span className="bbg-ok">Mendukung:</span> {names(v.stage)}</p>
+      <p className="narrative"><span className="bbg-no">Tanda resesi:</span> {names('recession')}</p>
+
+      <div className="msection-title">Suara per kelompok</div>
+      {groups.map((g) => {
+        const rows = v.signals.filter((x) => x.group === g)
+        return (
+          <div key={g} className="bbg-group">
+            <span>{g}</span>
+            <div>
+              {PHASES.map((p) => {
+                const n = rows.filter((x) => x.vote === p).length
+                return n > 0 && <i key={p} title={`${p}: ${n}`} style={{ flex: n, background: PHASE_COLOR[p] }}>{n}</i>
+              })}
+            </div>
+          </div>
+        )
+      })}
+      <p className="narrative">{PHASES.map((p) => <span key={p} style={{ color: PHASE_COLOR[p], marginRight: 12 }}>■ {p}</span>)}</p>
+
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Syarat</th><th>Aktual</th><th>Status</th></tr></thead>
-          <tbody>
-            {rows.map(([label, actual, ok]) => (
-              <tr key={label} style={{ cursor: 'default' }}>
-                <td>{label}</td>
-                <td>{actual}</td>
-                <td className={ok ? 'bbg-ok' : 'bbg-no'}>{ok ? '✓ Terpenuhi' : '✗ Tidak'}</td>
-              </tr>
-            ))}
-          </tbody>
+          <thead><tr><th>Indikator</th><th>Aktual</th><th>Tren 2 th</th><th>Suara</th><th>Per tanggal</th><th>Sumber</th></tr></thead>
+          {groups.map((g) => (
+            <tbody key={g}>
+              <tr style={{ cursor: 'default' }}><th colSpan="6">{g}</th></tr>
+              {v.signals.filter((x) => x.group === g).map((x) => (
+                <tr key={x.series} style={{ cursor: 'default' }}>
+                  <td>{x.label}</td>
+                  <td>{x.actual} {x.unit}</td>
+                  <td><Trend data={x.history} color={PHASE_COLOR[x.vote]} /></td>
+                  <td style={{ color: PHASE_COLOR[x.vote] }}>{x.vote}</td>
+                  <td>{x.as_of}</td>
+                  <td>FRED {x.series}</td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
         </table>
       </div>
     </div>
@@ -64,7 +105,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className="modal-box bbg">
+      <div className={`modal-box bbg${c.value?.signals ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -132,7 +173,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           )}
 
-          {c._key === 'business_cycle_stage' && c.value?.gdp_qoq_pct != null && <CycleVisual v={c.value} />}
+          {c._key === 'business_cycle_stage' && c.value?.signals && <CycleVisual v={c.value} />}
 
           {c.narrative && (
             <div className="msection">
@@ -158,7 +199,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           </div>
 
-          {c.evidence?.length > 0 && (
+          {!c.value?.signals && c.evidence?.length > 0 && (
             <div className="msection">
               <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
               <div className="table-wrap">
