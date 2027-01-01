@@ -10,6 +10,7 @@ import Layer1ComponentModal from '../components/Layer1ComponentModal'
 import StatDetailModal from '../components/StatDetailModal'
 import Sparkline, { InputBar } from '../components/Sparkline'
 import Icon from '../components/Icon'
+import FollowMoney from '../components/FollowMoney'
 import Heatmap from '../components/Heatmap'
 import { describeComponent, deltaArrow, componentIcon } from '../layer1meta'
 
@@ -55,11 +56,12 @@ export default function Layer1View() {
       )}
       </div>
 
-      {layerScore && layerScore.contributions?.length > 0 && (
-        <div className="chart-row">
+      <div className="l1-pair">
+        {layerScore && layerScore.contributions?.length > 0 && (
           <ContributionChart contributions={layerScore.contributions} statusByComponent={statusByComponent} />
-        </div>
-      )}
+        )}
+        <FollowMoney />
+      </div>
 
       {data.context_summary && <SummaryPanel data={data} />}
 

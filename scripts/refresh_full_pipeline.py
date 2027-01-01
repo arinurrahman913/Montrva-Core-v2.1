@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT))
 
 from montrva import runlock  # noqa: E402
 from montrva.json_safe import dump_safe  # noqa: E402
-from montrva import heatmap  # noqa: E402
+from montrva import flow, heatmap  # noqa: E402
 from montrva.layer1 import historical as layer1_historical  # noqa: E402
 from montrva.layer1.pipeline import build_market_context_package  # noqa: E402
 from montrva.layer1.benchmark_history import sync_benchmark_history  # noqa: E402
@@ -270,6 +270,7 @@ def _run() -> int:
 
         try:
             heatmap.refresh()
+            flow.refresh()
         except Exception as exc:
             log.warning(f"Heatmap dilewati -- {exc}")
 

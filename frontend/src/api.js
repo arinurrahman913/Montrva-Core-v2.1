@@ -61,6 +61,7 @@ async function sendJSON(path, method, body) {
 export const api = {
   layer1: () => getJSON('/api/layer1'),
   heatmap: () => getJSON('/api/heatmap'),
+  flow: () => getJSON('/api/flow'),
   layer1History: () => getJSON('/api/layer1_history'),
   screening: () => getJSON('/api/screening'),
   evidence: () => getJSON('/api/evidence'),

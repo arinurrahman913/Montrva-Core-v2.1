@@ -1115,6 +1115,14 @@ def api_heatmap():
     return app.response_class(path.read_bytes(), mimetype="application/json")
 
 
+@app.route("/api/flow")
+def api_flow():
+    path = DATA_DIR / "flow.json"
+    if not path.exists():
+        return {"error": "flow.json belum ada"}, 404
+    return app.response_class(path.read_bytes(), mimetype="application/json")
+
+
 _market_news = {"at": 0.0, "items": []}
 
 
