@@ -20,7 +20,7 @@ def _yoy(obs, as_of):
 
 def compute() -> ComponentReading:
     try:
-        cpi = fred.series_observations("CPILFESL", limit=30)
+        cpi = fred.series_observations("CPILFESL", limit=40)
         breakeven = fred.series_observations("T10YIE", limit=5)
         as_of = cpi[0][0]
         yoy = _yoy(cpi, as_of)
@@ -30,14 +30,38 @@ def compute() -> ComponentReading:
     except Exception as exc:
         return missing(NAME, "direct", f"FRED CPILFESL/T10YIE gagal: {exc}", method_version=METHOD_VERSION)
 
+    history = []
+    for d, _ in cpi[:24]:
+        history.append([d[:7], round(_yoy(cpi, d), 2)])
+    history.reverse()
+
+    def change_over(days):
+        target = (date.fromisoformat(as_of[:10]) - timedelta(days=days)).isoformat()
+        d, base = fred.observation_near(cpi, target)
+        gap = (date.fromisoformat(as_of[:10]) - date.fromisoformat(d[:10])).days
+        return cpi[0][1] / base if abs(gap - days) <= 10 else None  # bulan bolong -> kosong
+
+    m1, m3 = change_over(30), change_over(91)
+
+    extra = {}
+    for key, series in (("headline_yoy_pct", "CPIAUCSL"), ("shelter_yoy_pct", "CUSR0000SAH1"), ("energy_yoy_pct", "CPIENGSL")):
+        try:
+            obs = fred.series_observations(series, limit=20)
+            extra[key] = round(_yoy(obs, obs[0][0]), 2)
+        except Exception:  # pelengkap popup, tidak boleh menggagalkan komponen
+            extra[key] = None
+
     trend = "naik" if change > 0.2 else "turun" if change < -0.2 else "stabil"
     score = 100 - max(0.0, yoy - 2.0) * 25 + (-10 if trend == "naik" else 10 if trend == "turun" else 0)
     score = min(100.0, max(0.0, score))
-    summary = f"Inflasi inti {yoy:.1f}% YoY, {trend} dalam 3 bulan; ekspektasi 10 tahun {expected:.2f}%."
+    summary = (f"Inflasi inti AS {yoy:.1f}% secara tahunan, dengan tren tiga bulan {trend}. "
+               f"Pasar memperkirakan inflasi rata-rata {expected:.2f}% per tahun untuk 10 tahun ke depan.")
     return ComponentReading(
         name=NAME,
         value={"core_cpi_yoy_pct": round(yoy, 2), "change_3m_pp": round(change, 2),
-               "breakeven_10y_pct": expected, "trend": trend, "summary": summary},
+               "breakeven_10y_pct": expected, "trend": trend, "summary": summary, "as_of": as_of[:7], "yoy_history": history,
+               "mom_pct": round((m1 - 1) * 100, 2) if m1 else None,
+               "annualized_3m_pct": round((m3 ** 4 - 1) * 100, 2) if m3 else None, **extra},
         status="ok",
         kind="direct",
         method_version=METHOD_VERSION,

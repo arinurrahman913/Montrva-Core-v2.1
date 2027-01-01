@@ -284,6 +284,72 @@ function DxyVisual({ v, score, weight }) {
   )
 }
 
+const CPI_IMPACT = {
+  naik: ['Menyempit', 'Cenderung naik', 'Tertekan', 'Cenderung tertopang'],
+  stabil: ['Tidak berubah berarti', 'Cenderung stabil', 'Netral', 'Netral'],
+  turun: ['Melebar', 'Cenderung turun', 'Terbantu', 'Cenderung melemah'],
+}
+const CPI_LABEL = ['Ruang pemangkasan suku bunga', 'Yield obligasi', 'Saham growth (valuasi)', 'Dolar AS']
+const cpiScore = (y, adj) => Math.min(100, Math.max(0, 100 - Math.max(0, y - 2) * 25 + adj))
+
+function InflationVisual({ v, score, weight }) {
+  const h = v.yoy_history
+  const top = Math.max(...h.map((x) => x[1]), 2) * 1.15
+  const y = (n) => 150 - (n / top) * 150
+  const w = 600 / h.length
+  const yoy = v.core_cpi_yoy_pct
+  const adj = v.trend === 'naik' ? -10 : v.trend === 'turun' ? 10 : 0
+  const tone = v.trend === 'naik' ? 'bbg-no' : v.trend === 'turun' ? 'bbg-ok' : ''
+  const verb = { naik: 'memanas', turun: 'mereda', stabil: 'bertahan' }[v.trend]
+  const show = (n) => (n == null ? '—' : `${n.toFixed(1)}%`)
+  return (
+    <div className="msection">
+      <p className="dxy-head">Inflasi inti <span className={tone}>{verb}</span> di {yoy.toFixed(1)}%, {yoy > 2 ? 'masih di atas' : 'sudah di kisaran'} target The Fed 2%.</p>
+      <div className="dxy-kpi">
+        {[['Core CPI tahunan', show(yoy)], ['Perubahan 3 bulan', `${v.change_3m_pp > 0 ? '+' : ''}${v.change_3m_pp} pp`], ['Headline CPI tahunan', show(v.headline_yoy_pct)], ['Core 3 bulan disetahunkan', show(v.annualized_3m_pct)]].map(([l, n]) => (
+          <div key={l}><span>{l}</span><b>{n}</b></div>
+        ))}
+      </div>
+
+      <div className="msection-title">Core CPI tahunan, {h[0][0]} sampai {h[h.length - 1][0]} (garis hijau: target 2%)</div>
+      <svg className="cs-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label={`Core CPI ${h[0][1]}% ke ${yoy}%`}>
+        {h.map(([d, n], i) => (
+          <rect key={d} x={i * w + 2} y={y(n)} width={w - 4} height={150 - y(n)} fill={i === h.length - 1 ? '#ffa028' : '#4fc3f7'}><title>{d}: {n}%</title></rect>
+        ))}
+        <line x1="0" x2="600" y1={y(2)} y2={y(2)} stroke="#3ddc84" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+
+      <div className="dxy-cols">
+        <div>
+          <div className="msection-title">Model kuantitatif</div>
+          <DxyRow label={`Dasar: 100 − 25 × (${yoy} − 2)`} value={cpiScore(yoy, 0).toFixed(1)} />
+          <DxyRow label={`Penyesuaian tren (${v.trend})`} value={`${adj > 0 ? '+' : ''}${adj}`} tone={tone} />
+          {score != null && <DxyRow label="Skor akhir" value={`${score.toFixed(1)} / 100`} />}
+          {weight != null && <DxyRow label={`Kontribusi (bobot ${(weight * 100).toFixed(1)}%)`} value={`${(score * weight).toFixed(2)} poin`} />}
+        </div>
+        <div>
+          <div className="msection-title">Sensitivitas skor (tren tetap {v.trend})</div>
+          {[-0.4, 0, 0.4, 0.8].map((d) => (
+            <DxyRow key={d} label={`Core ${(yoy + d).toFixed(1)}%${d === 0 ? ' (kini)' : ''}`} value={cpiScore(yoy + d, adj).toFixed(1)} />
+          ))}
+        </div>
+        <div>
+          <div className="msection-title">Dampak umum (interpretasi)</div>
+          {CPI_LABEL.map((l, i) => <DxyRow key={l} label={l} value={CPI_IMPACT[v.trend][i]} tone={tone} />)}
+        </div>
+        <div>
+          <div className="msection-title">Pendorong dan ekspektasi</div>
+          <DxyRow label="Core bulanan" value={v.mom_pct == null ? '—' : `${v.mom_pct.toFixed(2)}%`} />
+          <DxyRow label="Shelter, 12 bulan" value={show(v.shelter_yoy_pct)} />
+          <DxyRow label="Energi, 12 bulan" value={show(v.energy_yoy_pct)} />
+          <DxyRow label="Ekspektasi 10 tahun" value={`${v.breakeven_10y_pct.toFixed(2)}%`} />
+        </div>
+      </div>
+      <p className="narrative">Sumber: FRED (data {v.as_of}). Dampak bukan saran investasi.</p>
+    </div>
+  )
+}
+
 export default function Layer1ComponentModal({ component, onClose }) {
   useEffect(() => {
     function onKey(e) {
@@ -301,7 +367,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -375,6 +441,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c.value?.assets && <CommodityVisual v={c.value} />}
 
+          {c.value?.yoy_history && <InflationVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
           {c.value?.high_52w && <DxyVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
 
           {c.narrative && (
@@ -401,7 +469,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           </div>
 
-          {!c.value?.signals && !c.value?.assets && !c.value?.high_52w && c.evidence?.length > 0 && (
+          {!c.value?.signals && !c.value?.assets && !c.value?.high_52w && !c.value?.yoy_history && c.evidence?.length > 0 && (
             <div className="msection">
               <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
               <div className="table-wrap">
