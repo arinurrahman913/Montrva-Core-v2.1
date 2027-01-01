@@ -101,10 +101,18 @@ export default function App() {
 
       <div className="main">
         <div className="topbar">
-          <div>
-            <h1>{title}</h1>
-            <p>{desc}</p>
-          </div>
+          {activeView === 'layer1' ? (
+            <div className="l1-head">
+              <h1><i>L1</i><span>MARKET CONTEXT</span></h1>
+              <p>MACRO &lt;GO&gt;</p>
+              <small>13 KOMPONEN MAKRO</small>
+            </div>
+          ) : (
+            <div>
+              <h1>{title}</h1>
+              <p>{desc}</p>
+            </div>
+          )}
           {activeView === 'layer1' && <NewsStrip />}
           <GenerateButton />
         </div>

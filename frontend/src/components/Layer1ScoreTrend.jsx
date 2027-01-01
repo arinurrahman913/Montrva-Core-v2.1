@@ -16,14 +16,6 @@ const RANGES = [
   { k: 90, label: '90D' },
 ]
 
-// Zona regime pada skala Layer Score 0-100 (selaras band_label backend).
-const BANDS = [
-  { from: 65, to: 100, color: 'rgba(74,222,128,.10)', label: 'Risk-On' },
-  { from: 50, to: 65, color: 'rgba(232,184,75,.09)', label: 'Neutral Positive' },
-  { from: 35, to: 50, color: 'rgba(148,163,184,.07)', label: 'Neutral' },
-  { from: 0, to: 35, color: 'rgba(240,119,106,.10)', label: 'Risk-Off' },
-]
-
 function fmtDate(iso) {
   // Tanggal kalender polos (UTC) — paksa timeZone UTC agar tak mundur 1 hari di zona negatif.
   return new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', timeZone: 'UTC' })
@@ -62,13 +54,19 @@ export default function Layer1ScoreTrend({ history }) {
   const maW = Math.min(7, n)
   const ma7 = movingAvg(vals, maW)
 
-  // Skala-y TETAP 0-100 supaya zona regime bermakna absolut.
-  const y = (v) => PAD_Y + (H - 2 * PAD_Y) * (1 - v / 100)
-  const xPx = (i) => (n > 1 ? i / (n - 1) : 0) * W
-  const xPct = (i) => (n > 1 ? (i / (n - 1)) * 100 : 0)
+  // Open = skor catatan sebelumnya, close = skor hari itu (satu nilai per hari, jadi tanpa sumbu).
+  const offset = all.length - n
+  const opens = entries.map((e, i) => (offset + i > 0 ? all[offset + i - 1].final_score : e.final_score))
 
-  const line = vals.map((v, i) => `${i === 0 ? 'M' : 'L'}${xPx(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')
-  const area = `${line} L${xPx(n - 1).toFixed(1)},${H} L${xPx(0).toFixed(1)},${H} Z`
+  // Skala mengikuti data supaya candle terbaca.
+  const lo = Math.max(0, Math.floor((Math.min(...vals, ...opens) - 5) / 5) * 5)
+  const hi = Math.min(100, Math.ceil((Math.max(...vals, ...opens) + 5) / 5) * 5)
+  const y = (v) => PAD_Y + (H - 2 * PAD_Y) * (1 - (v - lo) / (hi - lo || 1))
+  const xPx = (i) => ((i + 0.5) / n) * W
+  const xPct = (i) => ((i + 0.5) / n) * 100
+  const ticks = [0, 1, 2, 3, 4].map((k) => lo + ((hi - lo) * k) / 4)
+  const barW = Math.max(2, (W / n) * 0.65)
+
   const maPts = ma7.map((v, i) => (v == null ? null : `${xPx(i).toFixed(1)},${y(v).toFixed(1)}`)).filter(Boolean)
   const maLine = maPts.length > 1 ? 'M' + maPts.join(' L') : ''
 
@@ -82,7 +80,7 @@ export default function Layer1ScoreTrend({ history }) {
   const h = hover != null ? entries[hover] : null
 
   return (
-    <div className="chart-card l1-trend">
+    <div className="chart-card l1-trend l1-term">
       <div className="chart-title l1-trend-head">
         <span>Tren Layer Score</span>
         <div className="l1-trend-ctrl">
@@ -100,23 +98,25 @@ export default function Layer1ScoreTrend({ history }) {
         </div>
       </div>
 
+      <div className="l1-term-body">
       <div className="l1-trend-plot" onMouseLeave={() => setHover(null)}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none" style={{ display: 'block' }}>
-          <defs>
-            <linearGradient id="l1trend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#e8b84b" stopOpacity="0.28" />
-              <stop offset="1" stopColor="#e8b84b" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {BANDS.map((b) => (
-            <rect key={b.label} x="0" y={y(b.to)} width={W} height={y(b.from) - y(b.to)} fill={b.color} />
+          {ticks.map((t) => (
+            <line key={t} x1="0" x2={W} y1={y(t)} y2={y(t)} stroke="#333" strokeDasharray="2 3" />
           ))}
-          <path d={area} fill="url(#l1trend-fill)" />
-          {maLine && <path d={maLine} fill="none" stroke="rgba(120,200,255,.75)" strokeWidth="1.5" strokeDasharray="4 3" strokeLinecap="round" />}
-          <path d={line} fill="none" stroke="#e8b84b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          {vals.map((v, i) => (
+            <rect
+              key={i}
+              x={xPx(i) - barW / 2}
+              y={Math.min(y(v), y(opens[i]))}
+              width={barW}
+              height={Math.max(2, Math.abs(y(v) - y(opens[i])))}
+              fill={v >= opens[i] ? '#00d26a' : '#ff4d4d'}
+            />
+          ))}
+          {maLine && <path d={maLine} fill="none" stroke="#4fc3ff" strokeWidth="1.5" strokeDasharray="5 3" />}
+          <line x1="0" x2={W} y1={y(last)} y2={y(last)} stroke="#ffd23f" strokeOpacity=".45" />
           {h && <line x1={xPx(hover)} y1={PAD_Y} x2={xPx(hover)} y2={H} stroke="rgba(255,255,255,.25)" strokeWidth="1" />}
-          <circle cx={xPx(hover ?? n - 1)} cy={y(vals[hover ?? n - 1])} r="6.5" fill="#e8b84b" opacity="0.18" />
-          <circle cx={xPx(hover ?? n - 1)} cy={y(vals[hover ?? n - 1])} r="3.2" fill="#f5cf6f" />
         </svg>
 
         {/* Zona hover transparan per titik → tooltip */}
@@ -144,10 +144,19 @@ export default function Layer1ScoreTrend({ history }) {
         )}
       </div>
 
+      <div className="l1-term-axis">
+        {ticks.map((t) => (
+          <span key={t} style={{ top: y(t) }}>{Math.round(t)}</span>
+        ))}
+        <b style={{ top: y(last) }}>{last.toFixed(0)}</b>
+      </div>
+      </div>
+
       <div className="l1-trend-legend">
-        <span><i className="ln gold" /> Score</span>
+        <span style={{ color: '#00d26a' }}>▮ Naik</span>
+        <span style={{ color: '#ff4d4d' }}>▮ Turun</span>
         <span><i className="ln blue" /> MA{maW}</span>
-        <span className="l1-trend-legend-sep">{n} hari · skala 0–100</span>
+        <span className="l1-trend-legend-sep">{n} hari · skala {lo}–{hi}</span>
       </div>
     </div>
   )
