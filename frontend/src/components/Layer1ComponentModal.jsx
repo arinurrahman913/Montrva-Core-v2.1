@@ -350,6 +350,71 @@ function InflationVisual({ v, score, weight }) {
   )
 }
 
+function Bars({ data, unit, fromZero, label }) {
+  const all = data.map((x) => x[1])
+  const lo = fromZero ? Math.min(0, ...all) : Math.min(...all) - (Math.max(...all) - Math.min(...all)) * 0.15
+  const span = Math.max(...all) - lo || 1
+  const y = (n) => 150 - ((n - lo) / span) * 145
+  const w = 600 / data.length
+  return (
+    <>
+      <svg className="cs-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label={label}>
+        {data.map(([d, n], i) => (
+          <rect key={d} x={i * w + 1} width={Math.max(w - 2, 1)} y={Math.min(y(n), y(fromZero ? 0 : lo))} height={Math.abs(y(n) - y(fromZero ? 0 : lo))} fill={i === data.length - 1 ? '#ffa028' : '#4fc3f7'}><title>{d}: {n}{unit}</title></rect>
+        ))}
+      </svg>
+      <p className="narrative">{data[0][0]} sampai {data[data.length - 1][0]}. Terendah {Math.min(...all).toLocaleString('id-ID')}{unit}, tertinggi {Math.max(...all).toLocaleString('id-ID')}{unit}.{!fromZero && ' Sumbu tidak dari nol.'}</p>
+    </>
+  )
+}
+
+function LiquidityVisual({ v, score, weight }) {
+  const bn = (m) => (m / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 })
+  const chg = (m) => `${m > 0 ? '+' : m < 0 ? '−' : ''}US$${bn(Math.abs(m))} miliar`
+  const state = v.tightening ? 'ketat' : v.m2_yoy_pct > 0 ? 'longgar' : 'netral'
+  const tone = { longgar: 'bbg-ok', ketat: 'bbg-no', netral: '' }[state]
+  const impact = { longgar: ['Tertopang', 'Mendukung', 'Perlu diawasi'], netral: ['Netral', 'Netral', 'Terbatas'], ketat: ['Tertekan', 'Mengetat', 'Mereda'] }[state]
+  const buffer = (v.fed_balance_sheet / v.walcl_3m_ago - 1) * 100
+  return (
+    <div className="msection">
+      <p className="dxy-head">Likuiditas dolar <span className={tone}>{state}</span>: neraca The Fed {v.tightening ? 'menyusut' : 'bertambah'} dalam tiga bulan, M2 tumbuh {v.m2_yoy_pct.toFixed(1)}%.</p>
+      <div className="dxy-kpi">
+        {[['Neraca The Fed', `US$${(v.fed_balance_sheet / 1e6).toFixed(2)} T`], ['Perubahan 3 bulan', chg(v.fed_balance_sheet_change)], ['Perubahan 1 tahun', chg(v.walcl_change_1y)], ['M2 tahunan', `${v.m2_yoy_pct.toFixed(1)}%`]].map(([l, n]) => (
+          <div key={l}><span>{l}</span><b>{n}</b></div>
+        ))}
+      </div>
+      <div className="dxy-cols">
+        <div>
+          <div className="msection-title">Neraca The Fed, mingguan (US$ miliar)</div>
+          <Bars data={v.walcl_history} unit="" label="Riwayat neraca The Fed" />
+        </div>
+        <div>
+          <div className="msection-title">Pertumbuhan M2 tahunan</div>
+          <Bars data={v.m2_history} unit="%" fromZero label="Riwayat pertumbuhan M2" />
+        </div>
+        <div>
+          <div className="msection-title">Model kuantitatif</div>
+          <DxyRow label="Neraca turun dalam 3 bulan?" value={v.tightening ? 'YA' : 'TIDAK'} tone={v.tightening ? 'bbg-no' : 'bbg-ok'} />
+          <DxyRow label="M2 tahunan di atas 0?" value={v.m2_yoy_pct > 0 ? 'YA' : 'TIDAK'} />
+          {score != null && <DxyRow label="Skor" value={`${score.toFixed(0)} / 100`} />}
+          {weight != null && <DxyRow label={`Kontribusi (bobot ${(weight * 100).toFixed(2)}%)`} value={`${(score * weight).toFixed(2)} poin`} />}
+        </div>
+        <div>
+          <div className="msection-title">Jarak ke perubahan sinyal</div>
+          <DxyRow label={`Neraca vs ${v.walcl_3m_ago_date}`} value={`${buffer > 0 ? '+' : ''}${buffer.toFixed(2)}%`} />
+          <DxyRow label="Batas neraca" value={`US$${bn(v.walcl_3m_ago)} miliar`} />
+          <DxyRow label={v.tightening ? 'Kembali ke atas batas' : 'Turun di bawah batas'} value={v.tightening ? `Skor ${v.m2_yoy_pct > 0 ? 75 : 50}` : 'Skor 25'} tone={v.tightening ? 'bbg-ok' : 'bbg-no'} />
+        </div>
+        <div>
+          <div className="msection-title">Dampak umum (interpretasi)</div>
+          {['Aset berisiko', 'Pendanaan dan kredit', 'Risiko inflasi'].map((l, i) => <DxyRow key={l} label={l} value={impact[i]} />)}
+        </div>
+      </div>
+      <p className="narrative">Sumber: FRED WALCL ({v.fed_balance_sheet_as_of}) dan M2SL ({v.m2_as_of}). Dampak bukan saran investasi.</p>
+    </div>
+  )
+}
+
 export default function Layer1ComponentModal({ component, onClose }) {
   useEffect(() => {
     function onKey(e) {
@@ -367,7 +432,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -443,6 +508,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c.value?.yoy_history && <InflationVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
 
+          {c.value?.walcl_history && <LiquidityVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
           {c.value?.high_52w && <DxyVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
 
           {c.narrative && (
@@ -469,7 +536,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           </div>
 
-          {!c.value?.signals && !c.value?.assets && !c.value?.high_52w && !c.value?.yoy_history && c.evidence?.length > 0 && (
+          {!c.value?.signals && !c.value?.assets && !c.value?.high_52w && !c.value?.yoy_history && !c.value?.walcl_history && c.evidence?.length > 0 && (
             <div className="msection">
               <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
               <div className="table-wrap">

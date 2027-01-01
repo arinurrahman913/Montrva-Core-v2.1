@@ -15,8 +15,8 @@ def compute() -> ComponentReading:
     try:
         # Buffer ekstra: prior WALCL (~3 bulan) & M2 (YoY) dicari via TANGGAL,
         # bukan posisi indeks, jadi kebal gap nilai '.' & panjang variabel.
-        walcl_obs = fred.series_observations("WALCL", limit=16)  # mingguan
-        m2_obs = fred.series_observations("M2SL", limit=16)      # bulanan
+        walcl_obs = fred.series_observations("WALCL", limit=110)  # mingguan
+        m2_obs = fred.series_observations("M2SL", limit=40)      # bulanan
     except Exception as exc:
         return missing(NAME, "direct", f"FRED WALCL/M2SL gagal ditarik: {exc}")
 
@@ -32,9 +32,16 @@ def compute() -> ComponentReading:
     m2_yoy = (m2_now - m2_prior_year) / m2_prior_year * 100.0 if m2_prior_year else 0.0
 
     tightening = walcl_chg < 0
+    walcl_history = [[d, round(v / 1000, 1)] for d, v in reversed(walcl_obs[:53])]
+    m2_history = []
+    for d, v in reversed(m2_obs[:24]):
+        _, base = fred.observation_near(m2_obs, (date.fromisoformat(d) - timedelta(days=365)).isoformat())
+        m2_history.append([d[:7], round((v - base) / base * 100.0, 2)])
+    _, walcl_year_ago = fred.observation_near(walcl_obs, (date.fromisoformat(walcl_date) - timedelta(days=365)).isoformat())
+
     narrative = (
-        f"Neraca Fed (WALCL) {'turun' if tightening else 'naik'} {abs(walcl_chg):,.0f} juta USD "
-        f"dari ~3 bulan lalu ({walcl_prior_date}). M2 {m2_yoy:+.1f}% YoY per {m2_date}."
+        f"Neraca The Fed {'menyusut' if tightening else 'bertambah'} US${abs(walcl_chg) / 1000:,.1f} miliar "
+        f"dalam tiga bulan, sementara uang beredar M2 tumbuh {m2_yoy:+.1f}% secara tahunan."
     )
     rule = "WALCL turun vs ~3 bulan lalu → tightening; skor: not tightening & M2 YoY > 0 → 75, tightening → 25, selain itu → 50"
 
@@ -54,6 +61,11 @@ def compute() -> ComponentReading:
             "m2_yoy_pct": m2_yoy,
             "m2_as_of": m2_date,
             "tightening": tightening,
+            "walcl_history": walcl_history,
+            "m2_history": m2_history,
+            "walcl_3m_ago": walcl_prior,
+            "walcl_3m_ago_date": walcl_prior_date,
+            "walcl_change_1y": walcl_now - walcl_year_ago,
         },
         status="ok",
         kind="direct",
