@@ -88,6 +88,58 @@ function CycleVisual({ v }) {
   )
 }
 
+const ARROW = { up_strong: '↑↑', up: '↑', flat: '→', down: '↓', down_strong: '↓↓' }
+const PATTERNS = [
+  ['inflation_shock', 'Inflation shock', '↑↑', '↓', '↑', 'Energi, tambang emas', 'Transportasi, konsumer diskresioner'],
+  ['reflation', 'Reflation', '↑', '↑', 'bukan ↓', 'Siklikal dan value', 'Defensif (relatif)'],
+  ['risk_off', 'Risk-off', '↓', '↓', '↑', 'Tambang emas, defensif', 'Siklikal'],
+  ['deflation', 'Deflation', '↓', '↓', '→ / ↓', 'Pengguna energi', 'Energi, material'],
+  ['mixed', 'Mixed', '—', '—', '—', '—', '—'],
+]
+
+function CommodityVisual({ v }) {
+  const active = PATTERNS.find((p) => p[0] === v.pattern) || PATTERNS[4]
+  const pct = (x) => <span className={x >= 0 ? 'bbg-ok' : 'bbg-no'}>{x >= 0 ? '+' : ''}{x}%</span>
+  const row = { cursor: 'default' }
+  return (
+    <div className="msection">
+      <div className="msection-title">Harga dan tren</div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Komoditas</th><th>Harga (USD)</th><th>1 minggu</th><th>1 bulan</th><th>3 bulan</th><th>Arah</th><th>Persentil 3 th</th><th>Tren 1 th</th><th>Per tanggal</th><th>Sumber</th></tr></thead>
+          <tbody>
+            {v.assets.map((a) => (
+              <tr key={a.key} style={row}>
+                <td>{a.label}</td><td>{a.price}</td><td>{pct(a.w1)}</td><td>{pct(a.m1)}</td><td>{pct(a.m3)}</td>
+                <td>{ARROW[a.direction]}</td>
+                <td>{a.percentile}<div className="bbg-bar"><i style={{ width: `${a.percentile}%` }} /></div></td>
+                <td><Trend data={a.history} color="#ffa028" /></td>
+                <td>{a.as_of}</td><td>Yahoo {a.ticker}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="narrative">Rasio tembaga/emas 1 bulan: {pct(v.copper_gold_change_pct)} (turun = selera risiko melemah)</p>
+      <div className="msection-title">Peta pola</div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Pola</th><th>Minyak</th><th>Tembaga</th><th>Emas</th><th>Status</th></tr></thead>
+          <tbody>
+            {PATTERNS.map(([k, name, o, c, g]) => (
+              <tr key={k} style={row}>
+                <td>{name}</td><td>{o}</td><td>{c}</td><td>{g}</td>
+                <td className={k === v.pattern ? 'bbg-ok' : ''}>{k === v.pattern ? '● AKTIF' : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="narrative">Dampak sektor (perkiraan umum). <span className="bbg-ok">Diuntungkan:</span> {active[5]}. <span className="bbg-no">Tertekan:</span> {active[6]}.</p>
+    </div>
+  )
+}
+
 export default function Layer1ComponentModal({ component, onClose }) {
   useEffect(() => {
     function onKey(e) {
@@ -105,7 +157,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -175,6 +227,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c._key === 'business_cycle_stage' && c.value?.signals && <CycleVisual v={c.value} />}
 
+          {c.value?.assets && <CommodityVisual v={c.value} />}
+
           {c.narrative && (
             <div className="msection">
               <div className="msection-title">Penjelasan</div>
@@ -199,7 +253,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           </div>
 
-          {!c.value?.signals && c.evidence?.length > 0 && (
+          {!c.value?.signals && !c.value?.assets && c.evidence?.length > 0 && (
             <div className="msection">
               <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
               <div className="table-wrap">

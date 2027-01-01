@@ -917,3 +917,4 @@ a.news-row:hover b{color:#4fc3ff}
 .bbg-group>span{width:140px}
 .bbg-group>div{flex:1;display:flex;gap:2px}
 .bbg-group i{font-style:normal;text-align:center;color:#000;font-weight:700;padding:2px 0}
+.bbg-bar{width:70px;height:5px;background:#262626}.bbg-bar i{display:block;height:5px;background:#ffa028}
