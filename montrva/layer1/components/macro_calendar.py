@@ -17,6 +17,7 @@ import requests
 from ... import cache
 from ..contracts import ComponentReading
 from ._util import ev, missing, source, th
+from ..sources import fred
 from ..sources.fred import FRED_BACKOFF_SECONDS, FRED_RETRIES, cache_fallback_or_raise, api_key
 from ...layer2.sources._retry import retry
 
@@ -77,6 +78,97 @@ def _upcoming_dates(release_id: int, label: str) -> list[dict]:
     return events
 
 
+# Agenda di popup. Hanya untuk TAMPILAN: skor tetap dari CPI + Employment.
+EXTRA_RELEASES = {46: "PPI", 54: "PCE", 192: "JOLTS"}
+# Hari keputusan FOMC, jadwal tentatif revisi 12 Nov 2026 (federalreserve.gov,
+# monetary20261112a). Rapat 26-27 Okt 2027 tidak mengumumkan keputusan.
+# Perbarui daftar ini tiap tahun.
+FOMC_DECISIONS = ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09",
+                  "2027-07-28", "2027-09-15", "2027-11-17", "2028-01-26"]
+SERIES = ["PAYEMS", "UNRATE", "CPIAUCNS", "CPILFENS", "CPILFESL", "CPIENGSL",
+          "CPIUFDSL", "CUSR0000SAH1", "PPIFIS", "PCEPILFE", "JTSJOL"]
+
+
+def _shift(month: str, months: int) -> str:
+    """'2026-11-01' digeser N bulan. Dicocokkan per tanggal, bukan posisi,
+    karena ada bulan yang tidak pernah terbit (Okt 2025)."""
+    y, m = int(month[:4]), int(month[5:7]) - 1 + months
+    return f"{y + m // 12:04d}-{m % 12 + 1:02d}-01"
+
+
+def _change(obs: dict, month: str, back: int) -> float | None:
+    base = obs.get(_shift(month, -back))
+    return None if base is None else round((obs[month] / base - 1) * 100, 1)
+
+
+def _indicators() -> tuple[dict, list[str]]:
+    data, failed = {}, []
+    for sid in SERIES:
+        try:
+            data[sid] = dict(fred.series_observations(sid, limit=30))
+        except Exception:  # noqa: BLE001 -- pesan asli bisa memuat URL ber-API-key
+            failed.append(sid)
+    out: dict = {}
+
+    def latest(key, sid, fn):
+        obs = data.get(sid)
+        if not obs:
+            return
+        month = max(obs)
+        value = fn(obs, month)
+        if value is not None:
+            out[key] = {"month": month, "value": value}
+
+    for key, sid in (("cpi_yoy", "CPIAUCNS"), ("core_cpi_yoy", "CPILFENS"), ("energy_yoy", "CPIENGSL"),
+                     ("food_yoy", "CPIUFDSL"), ("shelter_yoy", "CUSR0000SAH1"),
+                     ("ppi_yoy", "PPIFIS"), ("core_pce_yoy", "PCEPILFE")):
+        latest(key, sid, lambda o, m: _change(o, m, 12))
+    latest("core_cpi_mom", "CPILFESL", lambda o, m: _change(o, m, 1))
+    latest("unrate", "UNRATE", lambda o, m: o[m])
+    latest("jolts", "JTSJOL", lambda o, m: o[m])
+
+    jobs = data.get("PAYEMS", {})
+    unrate = data.get("UNRATE", {})
+    out["payrolls"] = [
+        {"month": m, "change": round(jobs[m] - jobs[_shift(m, -1)]), "unrate": unrate.get(m)}
+        for m in sorted(jobs) if _shift(m, -1) in jobs
+    ][-6:]
+    return out, failed
+
+
+def _agenda(core_events: list[dict], ind: dict, today: date) -> tuple[list[dict], list[str]]:
+    failed = []
+    events = [(e["label"], e["date"]) for e in core_events]
+    for rid, label in EXTRA_RELEASES.items():
+        try:
+            events += [(label, e["date"]) for e in _upcoming_dates(rid, label)]
+        except Exception:  # noqa: BLE001
+            failed.append(f"jadwal {label}")
+    events += [("FOMC", d) for d in FOMC_DECISIONS]
+    if today.isoformat() > FOMC_DECISIONS[-1]:
+        failed.append("jadwal FOMC (daftar habis)")
+
+    # label -> (jam ET, indikator acuan periode, dampak)
+    meta = {
+        "Employment Situation": ("08:30", "unrate", "TINGGI"),
+        "CPI": ("08:30", "cpi_yoy", "TINGGI"),
+        "PCE": ("08:30", "core_pce_yoy", "TINGGI"),
+        "PPI": ("08:30", "ppi_yoy", "SEDANG"),
+        "JOLTS": ("10:00", "jolts", "SEDANG"),
+        "FOMC": ("14:00", None, "TINGGI"),
+    }
+    agenda = []
+    for label, day in sorted(set(events), key=lambda e: (e[1], e[0])):
+        days = (date.fromisoformat(day) - today).days
+        if not 0 <= days <= HORIZON_DAYS:
+            continue
+        time_et, key, impact = meta[label]
+        month = ind.get(key, {}).get("month") if key else None
+        agenda.append({"label": label, "date": day, "days_until": days, "time_et": time_et,
+                       "impact": impact, "period": _shift(month, 1) if month else None})
+    return agenda, failed
+
+
 def compute() -> ComponentReading:
     try:
         events: list[dict] = []
@@ -129,14 +221,19 @@ def compute() -> ComponentReading:
     else:
         raw_score = 85.0
 
+    indicators, failed = _indicators()
+    agenda, failed_dates = _agenda(events, indicators, today)
+
     return ComponentReading(
         name=NAME,
-        value={"events": events, "horizon_days": HORIZON_DAYS, "top_events": top_events, "event_risk": event_risk},
+        value={"events": events, "horizon_days": HORIZON_DAYS, "top_events": top_events, "event_risk": event_risk,
+               "as_of": today.isoformat(), "agenda": agenda, "indicators": indicators,
+               "gaps": failed + failed_dates},
         status="ok",
         kind="direct",
         sources=[source("FRED release calendar")],
         narrative=narrative,
-        narrative_version="1.1.0",
+        narrative_version="1.2.0",
         evidence=[
             ev("next_event", events[0]["label"] if events else None, today.isoformat(), "FRED release calendar"),
             ev("days_to_next", days_to_next, today.isoformat(), "FRED release calendar"),

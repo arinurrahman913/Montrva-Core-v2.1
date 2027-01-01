@@ -936,3 +936,12 @@ a.news-row:hover b{color:#4fc3ff}
 .dxy-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:14px}
 .dxy-mix{display:grid;grid-template-columns:34px 1fr 44px;gap:8px;align-items:center;padding:3px 0}
 .dxy-mix i{display:block;height:8px;background:#4fc3f7}.dxy-mix b{text-align:right}
+
+/* Popup Macro Calendar */
+.mc-line{position:relative;height:52px;border-bottom:2px solid #ffa028;margin-bottom:10px;font-size:11px;color:#4fd1e0}
+.mc-line span{position:absolute;white-space:nowrap}
+.mc-line span.hi{color:#f87171}
+.mc-bar{display:grid;grid-template-columns:130px 1fr 60px;gap:8px;align-items:center;font-size:12px;margin-bottom:6px}
+.mc-bar i{display:block;height:12px;background:#ffa028}
+.mc-bar i.ok{background:#4ade80}.mc-bar i.no{background:#f87171}
+.mc-bar b{text-align:right}

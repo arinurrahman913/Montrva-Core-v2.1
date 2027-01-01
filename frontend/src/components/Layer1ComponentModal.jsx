@@ -2,6 +2,8 @@ import { useEffect } from 'react'
 import { ratingClass, prettyLabel } from '../format'
 import { describeComponent, deltaArrow, interpretationOf } from '../layer1meta'
 
+import MacroVisual from './MacroVisual'
+
 const FRESHNESS_TONE = { fresh: 'ok', acceptable: 'warn', stale: 'bad' }
 
 function formatValue(v) {
@@ -432,7 +434,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -512,7 +514,9 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c.value?.high_52w && <DxyVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
 
-          {c.narrative && (
+          {c.value?.agenda && <MacroVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
+          {c.narrative && !c.value?.agenda && (
             <div className="msection">
               <div className="msection-title">Penjelasan</div>
               <p className="narrative">{c.narrative}</p>
