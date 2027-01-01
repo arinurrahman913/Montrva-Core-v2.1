@@ -33,6 +33,8 @@ sys.path.insert(0, str(ROOT))
 from montrva import cache, runlock  # noqa: E402
 from montrva.json_safe import dumps_safe  # noqa: E402
 from backend import big_json  # noqa: E402
+import requests
+from montrva.layer2.sources import finnhub  # noqa: E402
 from montrva.layer2.sources.live_quote import fetch_live_quote  # noqa: E402
 from montrva.layer2.sources.sector_map import (  # noqa: E402
     KNOWN_SECTORS, load_sector_map_meta as sector_map_meta
@@ -1110,6 +1112,34 @@ def api_heatmap():
     if not path.exists():
         return {"error": "heatmap.json belum ada"}, 404
     return app.response_class(path.read_bytes(), mimetype="application/json")
+
+
+_market_news = {"at": 0.0, "items": []}
+
+
+@app.get("/api/news")
+def get_market_news():
+    """3 berita pasar terbaru dari Finnhub, di-cache 5 menit di memori."""
+    if time.time() - _market_news["at"] >= 300:
+        _market_news["at"] = time.time()  # gagal pun baru dicoba lagi 5 menit kemudian
+        if finnhub.FINNHUB_API_KEY:
+            try:
+                finnhub._apply_rate_limit()
+                resp = requests.get(
+                    f"{finnhub.FINNHUB_BASE_URL}/news",
+                    params={"category": "general", "token": finnhub.FINNHUB_API_KEY},
+                    timeout=8,
+                )
+                resp.raise_for_status()
+                rows = sorted(resp.json(), key=lambda r: r.get("datetime", 0), reverse=True)
+                _market_news["items"] = [
+                    {k: r.get(k) for k in ("headline", "source", "url", "datetime")}
+                    for r in rows
+                    if r.get("headline") and str(r.get("url", "")).startswith("http")
+                ][:3]
+            except Exception as exc:  # berita bukan data inti, jangan ganggu dashboard
+                print(f"market news gagal: {type(exc).__name__}", file=sys.stderr)
+    return jsonify(_market_news["items"])
 
 
 if __name__ == "__main__":

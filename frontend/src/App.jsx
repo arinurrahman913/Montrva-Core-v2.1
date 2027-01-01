@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import Sidebar from './components/Sidebar'
 import TickerModal from './components/TickerModal'
 import GenerateButton from './components/GenerateButton'
+import NewsStrip from './components/NewsStrip'
 import ViewErrorBoundary from './components/ViewErrorBoundary'
 import Layer1View from './views/Layer1View'
 import ScreeningView from './views/ScreeningView'
@@ -104,6 +105,7 @@ export default function App() {
             <h1>{title}</h1>
             <p>{desc}</p>
           </div>
+          {activeView === 'layer1' && <NewsStrip />}
           <GenerateButton />
         </div>
 

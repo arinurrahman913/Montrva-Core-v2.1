@@ -27,12 +27,14 @@ export default function Layer1View() {
   const deg = entries.length - ok
   const layerScore = data.layer_score
 
+  const conf = data.context_summary?.confidence?.score
+
   const stats = [
-    { label: 'Layer Score', value: layerScore ? layerScore.final_score.toFixed(0) : '—', sub: layerScore?.band_label || null, icon: 'gauge', accent: '#e8b84b', onClick: () => setStatDetail('score') },
-    { label: 'Komponen', value: entries.length, icon: 'layers', accent: '#818CF8', onClick: () => setStatDetail('components') },
-    { label: 'OK', value: ok, tone: 'good', icon: 'check', accent: '#4ADE80', onClick: () => setStatDetail('ok') },
-    { label: 'Degraded', value: deg, tone: deg ? 'warn' : undefined, icon: 'alert', accent: '#FBBF7A', onClick: () => setStatDetail('degraded') },
-    { label: 'Confidence', value: `${data.context_summary?.confidence?.score?.toFixed(0) ?? '—'}%`, icon: 'shield', accent: '#22D3EE', onClick: () => setStatDetail('confidence') },
+    { label: 'Layer Score', value: layerScore ? layerScore.final_score.toFixed(0) : '—', sub: layerScore?.band_label || null, bar: layerScore?.final_score, icon: 'gauge', accent: '#e8b84b', onClick: () => setStatDetail('score') },
+    { label: 'Komponen', value: entries.length, sub: 'Indikator makro', bar: entries.length ? 100 : 0, icon: 'layers', accent: '#818CF8', onClick: () => setStatDetail('components') },
+    { label: 'OK', value: `${ok}/${entries.length}`, sub: deg ? `${deg} bermasalah` : 'Semua aktif', segments: ok, tone: 'good', icon: 'check', accent: '#4ADE80', onClick: () => setStatDetail('ok') },
+    { label: 'Degraded', value: deg, sub: deg ? 'Perlu dicek' : 'Tidak ada gangguan', bar: entries.length ? (deg / entries.length) * 100 : 0, tone: deg ? 'warn' : undefined, icon: 'alert', accent: '#FBBF7A', onClick: () => setStatDetail('degraded') },
+    { label: 'Confidence', value: `${conf?.toFixed(0) ?? '—'}%`, sub: `${ok} dari ${entries.length} OK`, bar: conf, icon: 'shield', accent: '#22D3EE', onClick: () => setStatDetail('confidence') },
   ]
 
   const statusByComponent = Object.fromEntries(entries.map(([k, c]) => [k, c.status]))
@@ -40,7 +42,7 @@ export default function Layer1View() {
 
   return (
     <>
-      <StatCards stats={stats} />
+      <StatCards stats={stats} variant="terminal" />
 
       <div className="chart-pair">
       <div className="hm-col">
