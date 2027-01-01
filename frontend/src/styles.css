@@ -903,3 +903,12 @@ a.news-row:hover b{color:#4fc3ff}
 .sum-fact em{font-style:normal;color:#ffd23f;text-align:right}
 .sum-foot{border-top:1px solid #3a3a3a;margin:0 12px;padding:8px 0;line-height:1.7}
 .sum-foot b{color:#ff4d4d}
+
+/* Popup Layer 1 bergaya terminal */
+.modal-box.bbg{--panel:#000;--panel2:#0d0d0d;--panel3:#1a1a1a;--text:#eee;--dim:#aaa;--gold:#ffa028;--cy:#ffa028;background:#000;border:1px solid #ffa028;border-radius:2px;font-family:var(--mono)}
+.bbg h2,.bbg .msection-title{color:#ffa028}
+.bbg summary{cursor:pointer}
+.bbg-phases{display:flex;gap:4px;margin-bottom:10px;text-transform:uppercase}
+.bbg-phases div{flex:1;text-align:center;padding:8px 2px;border:1px solid #444;color:#aaa;font-size:11px}
+.bbg-phases div.on{background:#ffa028;color:#000;font-weight:700}
+.bbg-ok{color:#4ade80}.bbg-no{color:#f87171}

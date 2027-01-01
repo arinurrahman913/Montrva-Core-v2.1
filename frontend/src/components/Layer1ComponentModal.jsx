@@ -4,6 +4,49 @@ import { describeComponent, deltaArrow, interpretationOf } from '../layer1meta'
 
 const FRESHNESS_TONE = { fresh: 'ok', acceptable: 'warn', stale: 'bad' }
 
+function formatValue(v) {
+  if (v === null || v === undefined) return '—'
+  if (typeof v === 'boolean') return v ? 'Ya' : 'Tidak'
+  if (typeof v === 'number') return v.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  if (typeof v === 'object') return JSON.stringify(v)
+  return String(v)
+}
+
+function CycleVisual({ v }) {
+  const pct = (x) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}%`
+  const claims = v.claims_change_13w_pct
+  const rows = [
+    ['PDB QoQ > 2.5%', pct(v.gdp_qoq_pct), v.gdp_qoq_pct > 2.5],
+    ['Produksi industri YoY > 0%', pct(v.indpro_yoy_pct), v.indpro_yoy_pct > 0],
+    ['Pengangguran tidak naik (> 0.2 poin)', `${v.unemployment_rate.toFixed(1)}%`, !v.unemployment_rising],
+  ]
+  if (claims != null) rows.push(['Klaim pengangguran tidak naik > 10%', pct(claims), claims <= 10])
+  return (
+    <div className="msection">
+      <div className="msection-title">Posisi siklus &amp; syaratnya</div>
+      <div className="bbg-phases">
+        {['recession', 'early-cycle', 'mid-cycle', 'late-cycle'].map((p) => (
+          <div key={p} className={p === v.stage ? 'on' : ''}>{p}</div>
+        ))}
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Syarat</th><th>Aktual</th><th>Status</th></tr></thead>
+          <tbody>
+            {rows.map(([label, actual, ok]) => (
+              <tr key={label} style={{ cursor: 'default' }}>
+                <td>{label}</td>
+                <td>{actual}</td>
+                <td className={ok ? 'bbg-ok' : 'bbg-no'}>{ok ? '✓ Terpenuhi' : '✗ Tidak'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
+}
+
 export default function Layer1ComponentModal({ component, onClose }) {
   useEffect(() => {
     function onKey(e) {
@@ -21,7 +64,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className="modal-box">
+      <div className="modal-box bbg">
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -89,9 +132,11 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           )}
 
+          {c._key === 'business_cycle_stage' && c.value?.gdp_qoq_pct != null && <CycleVisual v={c.value} />}
+
           {c.narrative && (
             <div className="msection">
-              <div className="msection-title">Reasoning</div>
+              <div className="msection-title">Penjelasan</div>
               <p className="narrative">{c.narrative}</p>
             </div>
           )}
@@ -111,14 +156,39 @@ export default function Layer1ComponentModal({ component, onClose }) {
                 )}
               </div>
             </div>
-            {c.method_version && (
-              <div className="mcell">
-                <div className="mcell-label">Method Version</div>
-                <div className="mcell-val" style={{ fontFamily: 'var(--mono)', fontSize: 13 }}>{c.method_version}</div>
-              </div>
-            )}
           </div>
 
+          {c.evidence?.length > 0 && (
+            <div className="msection">
+              <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Indikator</th>
+                      <th>Nilai</th>
+                      <th>Per tanggal</th>
+                      <th>Sumber</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {c.evidence.map((e, i) => (
+                      <tr key={i} style={{ cursor: 'default' }}>
+                        <td className="ticker">{prettyLabel(e.field)}</td>
+                        <td>{formatValue(e.value)}</td>
+                        <td>{e.as_of}</td>
+                        <td style={{ whiteSpace: 'normal' }}>{e.source}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {(c.rule || c.thresholds?.length > 0 || c.method_version) && (
+            <details className="msection">
+              <summary className="msection-title">Detail teknis</summary>
           {c.rule && (
             <div className="msection">
               <div className="msection-title">Rule</div>
@@ -139,32 +209,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           )}
 
-          {c.evidence?.length > 0 && (
-            <div className="msection">
-              <div className="msection-title">Evidence ({c.evidence.length})</div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Field</th>
-                      <th>Value</th>
-                      <th>As Of</th>
-                      <th>Source</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {c.evidence.map((e, i) => (
-                      <tr key={i} style={{ cursor: 'default' }}>
-                        <td className="ticker">{prettyLabel(e.field)}</td>
-                        <td>{String(e.value)}</td>
-                        <td>{e.as_of}</td>
-                        <td style={{ whiteSpace: 'normal' }}>{e.source}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+          {c.method_version && <p className="narrative">Versi metode {c.method_version}</p>}
+            </details>
           )}
 
           {c.conflicts?.length > 0 && (
