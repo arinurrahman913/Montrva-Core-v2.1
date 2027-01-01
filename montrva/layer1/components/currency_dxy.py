@@ -54,11 +54,16 @@ def compute() -> ComponentReading:
 
     raw_score = SCORE_MAX - percentile * (SCORE_MAX - SCORE_MIN)
 
+    year = close.dropna().iloc[-252:]
+    history = [[d.strftime("%Y-%m-%d"), round(float(x), 2)] for d, x in close.dropna().iloc[-63:].items()]
+    high_52w, low_52w = float(year.max()), float(year.min())
+    low_1m = float(close.dropna().iloc[-21:].min())
+
     direction = "menguat" if chg_30d > 0 else "melemah"
-    chg_90d_txt = f", {chg_90d:+.1f}% dalam ~3 bulan" if chg_90d is not None else ""
+    chg_90d_txt = f" dan {chg_90d:+.1f}% dalam tiga bulan" if chg_90d is not None else ""
     narrative = (
-        f"DXY {current:.2f}, {direction} {abs(chg_30d):.1f}% dalam ~1 bulan{chg_90d_txt} "
-        f"(persentil-{round(percentile * 100)} vs {LOOKBACK_PERIOD} terakhir — {level})."
+        f"Indeks dolar berada di {current:.2f}, {direction} {abs(chg_30d):.1f}% dalam sebulan{chg_90d_txt}. "
+        f"Momentum bulanannya di persentil {round(percentile * 100)} dari tiga tahun terakhir (kategori {level})."
     )
     rule = (
         f"percentile = ranking perubahan ~1bln hari ini vs distribusi perubahan ~1bln {LOOKBACK_PERIOD} terakhir; "
@@ -68,7 +73,8 @@ def compute() -> ComponentReading:
     return ComponentReading(
         name=NAME,
         value={"dxy": current, "change_30d_pct": chg_30d, "change_90d_pct": chg_90d,
-               "percentile_3y": percentile, "level": level},
+               "percentile_3y": percentile, "level": level,
+               "history": history, "high_52w": high_52w, "low_52w": low_52w, "low_1m": low_1m},
         status="ok",
         kind="direct",
         method_version=METHOD_VERSION,

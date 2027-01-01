@@ -2,7 +2,7 @@
 
 Implementasi kode Montrva v2 — dua mesin analisis saham, plus satu lapisan pribadi opsional di atasnya:
 
-- **Layer 1 — Market Context Engine**: 13 komponen makro (yield curve, VIX, likuiditas, credit spread, dll) → satu skor kondisi pasar (`Layer Score`).
+- **Layer 1 — Market Context Engine**: 15 komponen makro (yield curve, VIX, likuiditas, credit spread, dll) → satu skor kondisi pasar (`Layer Score`).
 - **Layer 2 — Stock Analysis Engine**: 10 tahap per saham (Screening → Evidence → Knowledge → Catalyst → Peer → Confidence → Risk → Reasoning → Aggregator → Historical), ~4.000 ticker per run.
 - **Lapisan Pribadi** (`montrva/personal/`, bisa dihapus utuh): mengubah temuan Layer 2 jadi *call* bernama, lalu menagih pertanggungjawabannya lewat vonis & rapor kalibrasi.
 
@@ -20,7 +20,7 @@ Tiga bagian yang jalan terpisah tapi saling terhubung lewat file JSON:
 
 ```
 montrva/          → mesin analisis murni (Python). Tidak tahu apa-apa soal web/dashboard.
-  layer1/             13 komponen Market Context + benchmark_history.py (deret ^GSPC lintas run)
+  layer1/             15 komponen Market Context + benchmark_history.py (deret ^GSPC lintas run)
   layer2/              tahap Stock Analysis (contracts.py per tahap + sources/ untuk fetch eksternal)
   personal/            lapisan pribadi OPSIONAL — lihat §Lapisan Pribadi. Kalau folder ini dihapus,
                        sisa sistem jalan utuh (backend mendeteksinya lewat PERSONAL_ENABLED).
@@ -74,7 +74,7 @@ npm --prefix frontend run build           # build sekali (atau `npm run dev` unt
 python backend/app.py                     # buka http://localhost:5000
 ```
 
-Tanpa `FRED_API_KEY`, 5 komponen Layer 1 berbasis FRED otomatis `status=missing` — pipeline tetap jalan, tidak crash. Sama halnya tanpa `FINNHUB_API_KEY` (juga di `.env`, gratis di [finnhub.io/register](https://finnhub.io/register)): Evidence.news otomatis `status=missing` untuk semua ticker, bukan crash.
+Tanpa `FRED_API_KEY`, 7 komponen Layer 1 berbasis FRED otomatis `status=missing` — pipeline tetap jalan, tidak crash. Sama halnya tanpa `FINNHUB_API_KEY` (juga di `.env`, gratis di [finnhub.io/register](https://finnhub.io/register)): Evidence.news otomatis `status=missing` untuk semua ticker, bukan crash.
 
 **Durasi run penuh: 1j45m–4j20m, dan yang menentukan adalah JARAK dari run sebelumnya.** `FUNDAMENTAL_CACHE_TTL` / `YAHOO_INFO_CACHE_TTL` / `OWNERSHIP_CACHE_TTL` semuanya 24 jam, jadi run yang dimulai <24 jam setelah run sebelumnya memakai ulang cache `.info` secara sah dan tidak pernah menyentuh lantai throttle Finnhub (~1,05 dtk/call). Terukur: 1j44m (jarak ~16 jam) vs ~3 jam (jarak >24 jam). **Jangan baca run cepat sebagai "Evidence membaik", dan jangan kaget kalau run berikutnya kembali ~3 jam.** Long pole selalu Screening + Evidence; sisanya hitungan detik, kecuali blok tulis di akhir (ratusan MB).
 
@@ -86,9 +86,24 @@ Tanpa `FRED_API_KEY`, 5 komponen Layer 1 berbasis FRED otomatis `status=missing`
 
 ## Layer 1 — Market Context Engine
 
-13 komponen, semua sudah live: yield curve, volatility index (VIX), currency/DXY, commodity signals, market regime, sector rotation, liquidity conditions, macro calendar, business cycle stage, money flow, market breadth, market sentiment, credit spread.
+15 komponen: yield curve, volatility index (VIX), currency/DXY, commodity signals, market regime, sector rotation, liquidity conditions, macro calendar, business cycle stage, money flow, market breadth, market sentiment, credit spread, inflation, real rate.
 
-5 komponen butuh `FRED_API_KEY` (yield curve, liquidity, macro calendar, business cycle, credit spread). `market_breadth` butuh Screening pernah jalan minimal sekali (pakai cache harga hasil Screening). `market_sentiment` `ok` dengan ≥3/6 input — 4 otomatis (VIX, breadth, CFTC COT, FINRA short-volume), 2 sisanya (put/call, AAII) manual opsional.
+7 komponen butuh `FRED_API_KEY` (yield curve, liquidity, macro calendar, business cycle, credit spread, inflation, real rate). `market_breadth` butuh Screening pernah jalan minimal sekali (pakai cache harga hasil Screening). `market_sentiment` `ok` dengan ≥3/6 input — 4 otomatis (VIX, breadth, CFTC COT, FINRA short-volume), 2 sisanya (put/call, AAII) manual opsional.
+
+Bobot tiap komponen ke `Layer Score` ada di `WEIGHTS` (`montrva/layer1/pipeline.py`). Komponen yang tidak `ok` dikeluarkan dan bobot sisanya dinormalisasi ulang.
+
+Perubahan metode terbaru: Business Cycle v2 (31 indikator, suara per kelompok) dan Commodity Signals v3 (skor mengikuti pola; tidak sebanding dengan skor 2.x).
+
+### Data tambahan di halaman Layer 1
+
+| Fitur | Modul | API |
+|---|---|---|
+| Heatmap indeks dunia dan sektor AS | `montrva/heatmap.py` | `/api/heatmap` |
+| Follow the Money (arus dana, rasio, COT) | `montrva/flow.py` | `/api/flow` |
+| Harga ETF AS real-time (WebSocket Finnhub) | `montrva/live_feed.py` | `/api/live` |
+| Berita pasar terbaru | `backend/app.py` | `/api/news` |
+
+Harga real-time dan berita butuh `FINNHUB_API_KEY`. Arus ETF di Follow the Money baru terisi setelah riwayat unit beredar terkumpul minimal 28 hari.
 
 Detail cara baca tiap komponen + anatomi kartu ada di [`WORKFLOW.md`](WORKFLOW.md) §5.
 

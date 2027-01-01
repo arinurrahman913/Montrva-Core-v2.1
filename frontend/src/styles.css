@@ -929,3 +929,10 @@ a.news-row:hover b{color:#4fc3ff}
 .cs-chg>div{flex:1;position:relative;height:12px}
 .cs-chg i{position:absolute;top:0;bottom:0}
 .cs-chg i.up{left:50%;background:#ff4d4d}.cs-chg i.down{right:50%;background:#22d66b}
+
+.dxy-head{font-size:16px;line-height:1.5;margin:0 0 12px}
+.dxy-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.dxy-kpi div{border:1px solid #333;padding:10px}.dxy-kpi span{display:block;color:#aaa;font-size:11px}.dxy-kpi b{font-size:22px;color:#4fc3f7}
+.dxy-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:14px}
+.dxy-mix{display:grid;grid-template-columns:34px 1fr 44px;gap:8px;align-items:center;padding:3px 0}
+.dxy-mix i{display:block;height:8px;background:#4fc3f7}.dxy-mix b{text-align:right}

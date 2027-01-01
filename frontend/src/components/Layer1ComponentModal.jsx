@@ -213,6 +213,77 @@ function CreditVisual({ v }) {
   )
 }
 
+const DXY_MIX = [['EUR', 57.6], ['JPY', 13.6], ['GBP', 11.9], ['CAD', 9.1], ['SEK', 4.2], ['CHF', 3.6]]
+const DXY_VIEW = {
+  kuat: ['menjadi hambatan bagi aset berisiko', 'bbg-no', ['Tertekan', 'Cenderung tertahan', 'Translasi kurs merugikan', 'Cenderung mengetat']],
+  netral: ['belum memberi tekanan arah yang berarti', '', ['Netral', 'Netral', 'Dampak terbatas', 'Stabil']],
+  lemah: ['menjadi penopang bagi aset berisiko', 'bbg-ok', ['Terbantu', 'Cenderung terdorong', 'Translasi kurs menguntungkan', 'Cenderung longgar']],
+}
+const DXY_IMPACT = ['Rupiah & pasar berkembang', 'Komoditas berdenominasi USD', 'Laba global emiten AS', 'Likuiditas dolar global']
+const num = (n) => n.toFixed(2)
+const pct = (n) => (n == null ? '—' : `${n > 0 ? '+' : ''}${n.toFixed(2)}%`)
+
+function DxyRow({ label, value, tone = '' }) {
+  return <div className="cs-flag"><span>{label}</span><b className={tone}>{value}</b></div>
+}
+
+function DxyVisual({ v, score, weight }) {
+  const h = v.history
+  const all = h.map((x) => x[1])
+  const lo = Math.min(...all)
+  const hi = Math.max(...all)
+  const points = h.map((x, i) => `${(i / Math.max(h.length - 1, 1)) * 600},${150 - ((x[1] - lo) / (hi - lo || 1)) * 140}`).join(' ')
+  const p = v.percentile_3y * 100
+  const [verdict, tone, impact] = DXY_VIEW[v.level]
+  const move = v.change_30d_pct > 0 ? 'menguat' : 'melemah'
+  return (
+    <div className="msection">
+      <p className="dxy-head">Dolar {move} {Math.abs(v.change_30d_pct).toFixed(1)}% dalam sebulan. Momentumnya tergolong {v.level}, sehingga <span className={tone}>{verdict}</span>.</p>
+      <div className="dxy-kpi">
+        {[['Terakhir', num(v.dxy)], ['1 bulan', pct(v.change_30d_pct)], ['3 bulan', pct(v.change_90d_pct)], ['Jarak ke puncak 52 mgg', pct((v.dxy / v.high_52w - 1) * 100)]].map(([l, n]) => (
+          <div key={l}><span>{l}</span><b>{n}</b></div>
+        ))}
+      </div>
+
+      <div className="dxy-cols">
+        <div>
+          <div className="msection-title">Harga, {h[0][0]} sampai {h[h.length - 1][0]}</div>
+          <svg className="cs-chart" viewBox="0 0 600 160" preserveAspectRatio="none" role="img" aria-label={`DXY ${num(all[0])} ke ${num(v.dxy)}`}>
+            <polyline points={points} fill="none" stroke="#ffa028" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <p className="narrative">Rentang grafik {num(lo)} sampai {num(hi)}.</p>
+        </div>
+        <div>
+          <div className="msection-title">Komposisi indeks</div>
+          {DXY_MIX.map(([k, w]) => (
+            <div key={k} className="dxy-mix"><span>{k}</span><div><i style={{ width: `${(w / 57.6) * 100}%` }} /></div><b>{w}%</b></div>
+          ))}
+        </div>
+      </div>
+
+      <div className="msection-title">Model kuantitatif: persentil momentum {Math.round(p)}</div>
+      <div className="cs-gauge"><span>LEMAH</span><span>NETRAL</span><span>KUAT</span><i style={{ left: `${p}%` }} /></div>
+      {score != null && <DxyRow label="Skor: 80 − (persentil × 60)" value={`${score.toFixed(0)} / 100`} />}
+      {weight != null && <DxyRow label={`Kontribusi ke Layer Score (bobot ${(weight * 100).toFixed(2)}%)`} value={`${(score * weight).toFixed(2)} poin`} />}
+
+      <div className="dxy-cols">
+        <div>
+          <div className="msection-title">Dampak umum (interpretasi)</div>
+          {DXY_IMPACT.map((l, i) => <DxyRow key={l} label={l} value={impact[i]} tone={tone} />)}
+        </div>
+        <div>
+          <div className="msection-title">Level dan skenario</div>
+          <DxyRow label={`Tembus puncak 52 mgg ${num(v.high_52w)}`} value="Tekanan naik" tone="bbg-no" />
+          <DxyRow label={`Bertahan ${num(v.low_1m)} – ${num(v.high_52w)}`} value="Konsolidasi" />
+          <DxyRow label={`Turun di bawah terendah 1 bln ${num(v.low_1m)}`} value="Tekanan mereda" tone="bbg-ok" />
+          <DxyRow label="Terendah 52 minggu" value={num(v.low_52w)} />
+        </div>
+      </div>
+      <p className="narrative">Sumber harga: Yahoo Finance (DX-Y.NYB). Dampak dan skenario bukan saran investasi.</p>
+    </div>
+  )
+}
+
 export default function Layer1ComponentModal({ component, onClose }) {
   useEffect(() => {
     function onKey(e) {
@@ -230,7 +301,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -304,6 +375,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c.value?.assets && <CommodityVisual v={c.value} />}
 
+          {c.value?.high_52w && <DxyVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
           {c.narrative && (
             <div className="msection">
               <div className="msection-title">Penjelasan</div>
@@ -328,7 +401,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           </div>
 
-          {!c.value?.signals && !c.value?.assets && c.evidence?.length > 0 && (
+          {!c.value?.signals && !c.value?.assets && !c.value?.high_52w && c.evidence?.length > 0 && (
             <div className="msection">
               <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
               <div className="table-wrap">
