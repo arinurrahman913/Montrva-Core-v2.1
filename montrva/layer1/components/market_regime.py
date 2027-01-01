@@ -129,6 +129,11 @@ def compute() -> ComponentReading:
         ma50 = float(close.rolling(50).mean().iloc[-1])
         ma200 = float(close.rolling(200).mean().iloc[-1])
         as_of = df.index[-1].strftime("%Y-%m-%d")
+        series = (close, close.rolling(50).mean(), close.rolling(200).mean())
+        price_history = [
+            [d.strftime("%Y-%m-%d")] + [None if x != x else round(float(x), 1) for x in row]
+            for d, *row in zip(close.index[-180:], *(s.iloc[-180:] for s in series))
+        ]
     except Exception as exc:
         return missing(NAME, "direct", f"Yahoo ^GSPC gagal ditarik: {exc}")
 
@@ -140,12 +145,12 @@ def compute() -> ComponentReading:
         regime = "sideways"
 
     dist_ma200_pct = (current - ma200) / ma200 * 100.0
-    narrative = f"S&P 500 {current:,.0f}, {regime}. Jarak ke MA200: {dist_ma200_pct:+.1f}%. Konteks agregasi breadth/vix/likuiditas/credit/dxy/siklus bisnis akan ditambahkan post-pass."
+    narrative = f"S&P 500 {current:,.0f}, {regime}. Jarak ke MA200: {dist_ma200_pct:+.1f}%."
     rule = "price > MA50 > MA200 → bull; price < MA50 < MA200 → bear; selain itu → sideways (klasifikasi inti, tetap v1.0)"
 
     return ComponentReading(
         name=NAME,
-        value={"regime": regime, "price": current, "ma50": ma50, "ma200": ma200,
+        value={"price_history": price_history, "regime": regime, "price": current, "ma50": ma50, "ma200": ma200,
                "distance_to_ma200_pct": dist_ma200_pct},
         status="ok",
         kind="direct",

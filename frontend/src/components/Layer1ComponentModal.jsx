@@ -3,6 +3,7 @@ import { ratingClass, prettyLabel } from '../format'
 import { describeComponent, deltaArrow, interpretationOf } from '../layer1meta'
 
 import MacroVisual from './MacroVisual'
+import { BreadthVisual, RegimeVisual, SentimentVisual } from './Layer1Visuals'
 
 const FRESHNESS_TONE = { fresh: 'ok', acceptable: 'warn', stale: 'bad' }
 
@@ -434,7 +435,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda || c.value?.ma_history || c.value?.price_history || c.value?.per_input ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -470,7 +471,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             <div className="l1sum-interp"><span className="l1sum-so">So what?</span> {interp}</div>
           </div>
 
-          {c._key === "market_regime" && c.value?.aggregate_signals && (
+          {c._key === "market_regime" && c.value?.aggregate_signals && !c.value?.price_history && (
             <div className="msection">
               <div className="msection-title">Agregasi Konteks</div>
               <div className="agg-summary">
@@ -489,7 +490,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           )}
 
-          {c._key === "market_regime" && c.value?.triggers && (
+          {c._key === "market_regime" && c.value?.triggers && !c.value?.price_history && (
             <div className="msection">
               <div className="msection-title">Apa yang bisa ubah regime ini?</div>
               <ul style={{ paddingLeft: 18, marginTop: 8 }}>
@@ -516,7 +517,13 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c.value?.agenda && <MacroVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
 
-          {c.narrative && !c.value?.agenda && (
+          {c.value?.ma_history && <BreadthVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
+          {c.value?.price_history && <RegimeVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
+          {c.value?.per_input && <SentimentVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
+
+          {c.narrative && !c.value?.agenda && !c.value?.ma_history && !c.value?.price_history && !c.value?.per_input && (
             <div className="msection">
               <div className="msection-title">Penjelasan</div>
               <p className="narrative">{c.narrative}</p>
