@@ -24,23 +24,23 @@ import ActionRulesView from './views/ActionRulesView'
 import { api } from './api'
 
 const TITLES = {
-  layer1: ['Layer 1 — Market Context', '15 komponen makro, membaca data/layer1_context.json'],
-  screening: ['Screening', 'Filter kandidat dari universe mentah — data/screening.json'],
-  evidence: ['Evidence', 'Fakta terverifikasi per ticker (price, fundamental, ownership, news, SEC filings)'],
-  knowledge: ['Knowledge', '7-section profile per ticker, hasil sintesis Evidence'],
-  catalyst: ['Catalyst Tracking', 'Peristiwa mendatang per ticker (earnings, dll) — data/catalysts.json'],
-  institutional_flow: ['Aliran Dana Institusi', 'Arah kepemilikan ±10 pemegang institusi terbesar per saham — 13F via Yahoo, bukan net flow seluruh institusi'],
-  peer: ['Peer Comparison', 'Posisi percentile terhadap peer group'],
-  confidence: ['Confidence Report', 'Kekuatan data 0-100 per 7 section Knowledge + penalti peer/context'],
-  risk: ['Risk / Red Flags', 'Deteksi anomali governance, financial, momentum, valuation'],
-  reasoning: ['Reasoning — 3 Lensa', 'Multibagger, Quality/Compound, Speculative — masing-masing kosakata stance sendiri (D-09)'],
-  aggregator: ['Aggregator + Synthesis', '3 lensa berdampingan + peta kesepakatan/perbedaan — tanpa skor tunggal (D-04)'],
-  historical: ['Historical Tracking', 'Snapshot per hari: yang terakhir utuh, yang lebih tua ringkas (evaluasi outcome menyusul v2.1)'],
-  portfolio: ['Portofolio', 'Posisi riil + buku transaksi. holdings.json diturunkan dari halaman ini — tidak diedit tangan, tidak pernah masuk git'],
-  personal_aggregator: ['Sintesis', 'Action + horizon per lensa, dibaca dari stance Reasoning — satu-satunya lapisan yang menyebut beli/tahan/jual'],
-  personal_historical: ['Rekam Jejak', 'Snapshot keputusan per hari — outcome dievaluasi otomatis begitu call jatuh tempo'],
-  action_rules: ['Aturan Keputusan', 'ACTION_TABLE utuh berdampingan dengan berapa kali tiap selnya benar-benar menyala — stance + skor masuk, action keluar, tanpa mesin skor kedua'],
-  personal_calibration: ['Rapor Kalibrasi', 'Hit rate per irisan keputusan, dengan gerbang bukti — melaporkan juga apa yang belum bisa dinilai'],
+  layer1: ['Macro Conditions', '15 komponen makro, membaca data/layer1_context.json'],
+  screening: ['Equity Screener', 'Filter kandidat dari universe mentah — data/screening.json'],
+  evidence: ['Market Data & Filings', 'Fakta terverifikasi per ticker (price, fundamental, ownership, news, SEC filings)'],
+  knowledge: ['Fundamental Profile', '7-section profile per ticker, hasil sintesis Evidence'],
+  catalyst: ['Catalyst Calendar', 'Peristiwa mendatang per ticker (earnings, dll) — data/catalysts.json'],
+  institutional_flow: ['Institutional Flow', 'Arah kepemilikan ±10 pemegang institusi terbesar per saham — 13F via Yahoo, bukan net flow seluruh institusi'],
+  peer: ['Relative Valuation', 'Posisi percentile terhadap peer group'],
+  confidence: ['Data Confidence', 'Kekuatan data 0-100 per 7 section Knowledge + penalti peer/context'],
+  risk: ['Risk Monitor', 'Deteksi anomali governance, financial, momentum, valuation'],
+  reasoning: ['Investment Lenses', 'Multibagger, Quality/Compound, Speculative — masing-masing kosakata stance sendiri (D-09)'],
+  aggregator: ['Cross-Lens Synthesis', '3 lensa berdampingan + peta kesepakatan/perbedaan — tanpa skor tunggal (D-04)'],
+  historical: ['Historical Snapshots', 'Snapshot per hari: yang terakhir utuh, yang lebih tua ringkas (evaluasi outcome menyusul v2.1)'],
+  portfolio: ['Portfolio', 'Posisi riil + buku transaksi. holdings.json diturunkan dari halaman ini — tidak diedit tangan, tidak pernah masuk git'],
+  personal_aggregator: ['Conviction Board', 'Action + horizon per lensa, dibaca dari stance Reasoning — satu-satunya lapisan yang menyebut beli/tahan/jual'],
+  personal_historical: ['Signal Track Record', 'Snapshot keputusan per hari — outcome dievaluasi otomatis begitu call jatuh tempo'],
+  action_rules: ['Decision Rules', 'ACTION_TABLE utuh berdampingan dengan berapa kali tiap selnya benar-benar menyala — stance + skor masuk, action keluar, tanpa mesin skor kedua'],
+  personal_calibration: ['Model Calibration', 'Hit rate per irisan keputusan, dengan gerbang bukti — melaporkan juga apa yang belum bisa dinilai'],
 }
 
 const VIEWS = {
@@ -103,7 +103,7 @@ export default function App() {
         <div className="topbar">
           {activeView === 'layer1' ? (
             <div className="l1-head">
-              <h1><i>L1</i><span>MARKET CONTEXT</span></h1>
+              <h1><i>L1</i><span>MACRO CONDITIONS</span></h1>
               <p>MACRO &lt;GO&gt;</p>
               <small>15 KOMPONEN MAKRO</small>
             </div>

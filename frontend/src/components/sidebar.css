@@ -1,0 +1,4 @@
+.sidebar .nav-item { display: flex; align-items: center; gap: 8px; }
+.sidebar .nav-code { width: 34px; flex: none; font: 10px Consolas, Menlo, monospace; color: #4fc3f7; }
+.sidebar .nav-item.active { background: #2a1d07; box-shadow: inset 3px 0 0 #ffa028; color: #fff; }
+.sidebar .nav-group-title { color: #ffa028; }

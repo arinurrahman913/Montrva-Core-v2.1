@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import './sidebar.css'
 import logo from '../assets/montrva-logo.png'
 
 // Halaman yang tahapnya TETAP DIHITUNG pipeline tapi nav-nya disembunyikan
@@ -18,39 +19,39 @@ import logo from '../assets/montrva-logo.png'
 const HIDDEN_NAV_ITEMS = new Set(['aggregator', 'historical'])
 
 const NAV_GROUPS = [
-  { title: 'Market', items: [{ id: 'layer1', label: 'Layer 1 — Context' }] },
+  { title: 'Pasar · Top-Down', items: [{ id: 'layer1', code: 'MACR', label: 'Macro Conditions' }] },
   {
-    title: 'Fase A — Per Ticker',
+    title: 'Riset Emiten · Bottom-Up',
     items: [
-      { id: 'screening', label: 'Screening' },
-      { id: 'evidence', label: 'Evidence' },
-      { id: 'knowledge', label: 'Knowledge' },
-      { id: 'catalyst', label: 'Catalyst' },
+      { id: 'screening', code: 'SCRN', label: 'Equity Screener' },
+      { id: 'evidence', code: 'DATA', label: 'Market Data & Filings' },
+      { id: 'knowledge', code: 'FUND', label: 'Fundamental Profile' },
+      { id: 'catalyst', code: 'EVNT', label: 'Catalyst Calendar' },
     ],
   },
   {
-    title: 'Fase B — Populasi',
+    title: 'Analitik Populasi',
     items: [
       // Data publik (13F lewat Yahoo), nol data pribadi — karena itu ia duduk
       // di grup publik ini, bukan di grup "Pribadi" yang hilang total saat
       // personal_enabled false (§9 pemisahan lapisan pribadi).
-      { id: 'institutional_flow', label: 'Aliran Dana Institusi' },
-      { id: 'peer', label: 'Peer Comparison' },
-      { id: 'confidence', label: 'Confidence' },
-      { id: 'risk', label: 'Risk / Red Flags' },
-      { id: 'reasoning', label: 'Reasoning' },
-      { id: 'aggregator', label: 'Aggregator' },
+      { id: 'institutional_flow', code: 'FLOW', label: 'Institutional Flow' },
+      { id: 'peer', code: 'RVAL', label: 'Relative Valuation' },
+      { id: 'confidence', code: 'CONF', label: 'Data Confidence' },
+      { id: 'risk', code: 'RISK', label: 'Risk Monitor' },
+      { id: 'reasoning', code: 'THES', label: 'Investment Lenses' },
+      { id: 'aggregator', code: 'SYNT', label: 'Cross-Lens Synthesis' },
       // Butuh backend PERSONAL_ENABLED. Sejak ia keluar dari grup bersyarat,
       // penyaringnya harus PER ITEM — grup ini publik dan tetap dirender di
       // rilis publik, jadi tanpa penanda ini menu-nya muncul lalu 404.
-      { id: 'personal_aggregator', label: 'Sintesis', personal: true },
+      { id: 'personal_aggregator', code: 'IDEA', label: 'Conviction Board', personal: true },
     ],
   },
   {
-    title: 'Tracking',
+    title: 'Kinerja',
     items: [
-      { id: 'historical', label: 'Historical' },
-      { id: 'personal_historical', label: 'Rekam Jejak', personal: true },
+      { id: 'historical', code: 'HIST', label: 'Historical Snapshots' },
+      { id: 'personal_historical', code: 'TRCK', label: 'Signal Track Record', personal: true },
     ],
   },
 ]
@@ -71,12 +72,12 @@ const PERSONAL_NAV_GROUP = {
     // Paling atas: satu-satunya halaman tempat pengguna MENULIS, dan yang
     // memberi makan seluruh sisa grup ini (holdings.json -> position_status
     // -> kolom `holding` di ACTION_TABLE).
-    { id: 'portfolio', label: 'Portofolio' },
+    { id: 'portfolio', code: 'PORT', label: 'Portfolio' },
     // Aturan yang MENGHASILKAN isi halaman lain di grup ini — ditaruh
     // sebelum rapornya, karena memahami aturannya lebih dulu membuat
     // angka hit rate di Rapor Kalibrasi punya arti.
-    { id: 'action_rules', label: 'Aturan Keputusan' },
-    { id: 'personal_calibration', label: 'Rapor Kalibrasi' },
+    { id: 'action_rules', code: 'RULE', label: 'Decision Rules' },
+    { id: 'personal_calibration', code: 'CALB', label: 'Model Calibration' },
   ],
 }
 
@@ -116,7 +117,7 @@ export default function Sidebar({ activeView, onSelect, personalEnabled }) {
               className={`nav-item${activeView === item.id ? ' active' : ''}`}
               onClick={() => onSelect(item.id)}
             >
-              {item.label}
+              <span className="nav-code">{item.code}</span>{item.label}
             </div>
           ))}
         </div>
