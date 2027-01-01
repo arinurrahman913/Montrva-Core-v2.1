@@ -3,6 +3,7 @@ import { api } from '../api'
 import { useStageData } from '../useStageData'
 import StatCards from '../components/StatCards'
 import ContributionChart from '../components/ContributionChart'
+import SummaryPanel from '../components/SummaryPanel'
 import Layer1ScoreTrend from '../components/Layer1ScoreTrend'
 import Layer1PerformanceChart from '../components/Layer1PerformanceChart'
 import Layer1ComponentModal from '../components/Layer1ComponentModal'
@@ -38,7 +39,6 @@ export default function Layer1View() {
   ]
 
   const statusByComponent = Object.fromEntries(entries.map(([k, c]) => [k, c.status]))
-  const reasons = data.context_summary?.confidence?.reasons || []
 
   return (
     <>
@@ -61,24 +61,7 @@ export default function Layer1View() {
         </div>
       )}
 
-      {data.context_summary && (
-        <div className="l1-card l1-summary">
-          <div className="l1-name">Ringkasan</div>
-          {data.context_summary.executive_summary && (
-            <p className="l1-exec">{data.context_summary.executive_summary}</p>
-          )}
-          <div className="narrative">{data.context_summary.narrative}</div>
-          {reasons.length > 0 && (
-            <ul style={{ marginTop: 10, paddingLeft: 18 }}>
-              {reasons.map((r, i) => (
-                <li key={i} className="narrative" style={{ fontSize: 12.5, opacity: 0.85 }}>
-                  {r}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {data.context_summary && <SummaryPanel data={data} />}
 
       <div className="l1a-grid">
         {entries.map(([key, c], idx) => {

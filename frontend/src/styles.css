@@ -884,3 +884,22 @@ a.news-row:hover b{color:#4fc3ff}
 .l1a-card .l1a-delta.up{color:#00d26a}
 .l1a-card .l1a-delta.down{color:#ff4d4d}
 .l1a-card .l1a-delta.flat{color:#ffd23f}
+
+/* Ringkasan Layer 1 gaya terminal */
+.sum{background:#000;border:1px solid #3a3a3a;color:#f2f2f2;font:11px var(--mono);margin-bottom:18px}
+.sum-title{display:flex;justify-content:space-between;background:#ffa01e;color:#000;font-weight:700;padding:6px 12px}
+.sum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;padding:12px}
+.sum-h{color:#ffa01e;font-weight:700;margin:0 0 8px}
+.sum-bar+.sum-h{margin-top:12px}
+.sum-band{font-size:28px;font-weight:700;color:#ffd23f}
+.sum-band small{font-size:14px;color:#a8a8a8}
+.sum p{font-size:12px;line-height:1.6;margin:8px 0 0}
+.sum-bar{display:grid;grid-template-columns:110px 1fr 24px;gap:6px;align-items:center;height:21px}
+.sum-bar div{height:9px;background:#1c1c1c}
+.sum-bar i{display:block;height:9px}
+.sum-bar b{text-align:right}
+.sum-fact{display:grid;grid-template-columns:100px 70px 1fr;align-items:center;min-height:23px;border-bottom:1px solid #222}
+.sum-fact span,.sum-dim{color:#a8a8a8}
+.sum-fact em{font-style:normal;color:#ffd23f;text-align:right}
+.sum-foot{border-top:1px solid #3a3a3a;margin:0 12px;padding:8px 0;line-height:1.7}
+.sum-foot b{color:#ff4d4d}
