@@ -79,3 +79,13 @@ def test_manual_sentiment_expires(monkeypatch, tmp_path):
         assert sentiment.read_manual() == {}
     f.write_text(json.dumps({"put_call_score": 90, "put_call_as_of": date.today().isoformat()}))
     assert sentiment.read_manual()["put_call"]["score_0_100"] == 90
+
+
+def test_fomc_counts_toward_event_risk(monkeypatch):
+    from montrva.layer1.components import macro_calendar as mc
+
+    monkeypatch.setattr(mc, "_today", lambda: date(2027, 1, 25))
+    monkeypatch.setattr(mc, "_upcoming_dates", lambda rid, label: [])
+    monkeypatch.setattr(mc, "_indicators", lambda: ({}, []))
+    r = mc.compute()
+    assert r.raw_score == 40 and r.value["events"][0]["label"] == "FOMC"

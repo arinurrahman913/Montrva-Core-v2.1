@@ -78,7 +78,7 @@ def _upcoming_dates(release_id: int, label: str) -> list[dict]:
     return events
 
 
-# Agenda di popup. Hanya untuk TAMPILAN: skor tetap dari CPI + Employment.
+# Agenda di popup. Hanya untuk TAMPILAN: skor dari CPI + Employment + FOMC.
 EXTRA_RELEASES = {46: "PPI", 54: "PCE", 192: "JOLTS"}
 # Hari keputusan FOMC, jadwal tentatif revisi 12 Nov 2026 (federalreserve.gov,
 # monetary20261112a). Rapat 26-27 Okt 2027 tidak mengumumkan keputusan.
@@ -177,8 +177,10 @@ def compute() -> ComponentReading:
     except Exception as exc:
         return missing(NAME, "direct", f"FRED release calendar gagal ditarik: {exc}")
 
-    events.sort(key=lambda e: e["date"])
     today = _today()
+    events += [{"label": "FOMC", "date": d, "severity": SEVERITY} for d in FOMC_DECISIONS
+               if 0 <= (date.fromisoformat(d) - today).days <= HORIZON_DAYS]
+    events.sort(key=lambda e: e["date"])
 
     # Impact label per severity (CPI & Employment = High; struktur siap kalau
     # nanti ada seri severity lebih rendah ditambahkan).
@@ -209,7 +211,7 @@ def compute() -> ComponentReading:
     else:
         days_to_next = None
         event_risk = "Low Event Risk"
-        narrative = f"Low Event Risk — tidak ada rilis CPI/Employment terjadwal dalam {HORIZON_DAYS} hari."
+        narrative = f"Low Event Risk — tidak ada rilis CPI/Employment/FOMC terjadwal dalam {HORIZON_DAYS} hari."
 
     rule = "risk window sempit menurunkan score: rilis high-severity ≤3 hari → 40, ≤7 hari → 65, selain itu → 85"
     if days_to_next is None:

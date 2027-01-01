@@ -15,7 +15,7 @@ from ..sources import fred
 from ._util import ev, missing, source, th
 
 NAME = "business_cycle_stage"
-METHOD_VERSION = "2.1.0"
+METHOD_VERSION = "2.2.0"
 
 RAW_SCORE = {"early-cycle": 90.0, "mid-cycle": 65.0, "late-cycle": 35.0, "recession": 10.0}
 
@@ -59,7 +59,7 @@ GROUPS = {
     "Tenaga kerja": [
         ("UNRATE", "Pengangguran", "level", _band(lambda x, a: x <= 4.5 or x > a, rec=lambda x, a: x - a >= 0.8, early=lambda x, a: x > 5 and x < a)),
         ("SAHMREALTIME", "Sahm rule", "level", _band(lambda x, a: x >= 0.2, rec=lambda x, a: x >= 0.5)),
-        ("ICSA", "Klaim pengangguran YoY", "yoy", _band(lambda x, a: x > 5, rec=lambda x, a: x > 25, early=lambda x, a: x < -15 and a > 10)),
+        ("IC4WSA", "Klaim pengangguran (rata-rata 4 mgg) YoY", "yoy", _band(lambda x, a: x > 5, rec=lambda x, a: x > 25, early=lambda x, a: x < -15 and a > 10)),
         ("JTSJOL", "Lowongan kerja YoY", "yoy", _trend(-20, 0)),
         ("JTSQUR", "Tingkat resign YoY", "yoy", _trend(-15, 0)),
         ("TEMPHELPS", "Tenaga kerja sementara YoY", "yoy", _trend(-8, 0)),
@@ -96,7 +96,7 @@ DAILY = {"T10Y3M", "T10YIE", "DCOILWTICO", "BAMLH0A0HYM2"}
 
 
 QUARTERLY = {"A191RL1Q225SBEA", "CP", "DRTSCILM", "DRCCLACBS"}
-WEEKLY = {"ICSA", "NFCI", "MORTGAGE30US"}
+WEEKLY = {"IC4WSA", "NFCI", "MORTGAGE30US"}
 
 
 def _max_age_days(sid):
