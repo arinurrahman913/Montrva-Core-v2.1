@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import logging
 import os
 import re
 import subprocess
@@ -30,7 +31,7 @@ from flask import Flask, Response, jsonify, request, send_from_directory
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from montrva import cache, runlock  # noqa: E402
+from montrva import cache, live_feed, runlock  # noqa: E402
 from montrva.json_safe import dumps_safe  # noqa: E402
 from backend import big_json  # noqa: E402
 import requests
@@ -1140,6 +1141,15 @@ def get_market_news():
             except Exception as exc:  # berita bukan data inti, jangan ganggu dashboard
                 print(f"market news gagal: {type(exc).__name__}", file=sys.stderr)
     return jsonify(_market_news["items"])
+
+
+@app.get("/api/live")
+def get_live():
+    return jsonify(live_feed.snapshot())
+
+
+# /api/live dipanggil tiap detik; jangan penuhi terminal dengan lognya.
+logging.getLogger("werkzeug").addFilter(lambda r: "/api/live" not in r.getMessage())
 
 
 if __name__ == "__main__":

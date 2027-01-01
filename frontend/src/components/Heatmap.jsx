@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useStageData } from '../useStageData'
 import './Heatmap.css'
@@ -9,16 +9,45 @@ const color = (v) => {
   return (v > 0 ? ['#0d3b22', '#10602f', '#0f7a37'] : ['#4a1217', '#7c1620', '#a81824'])[i]
 }
 
-function Tiles({ items, period }) {
+// Indeks AS didekati dengan ETF-nya; sektor sudah berupa ETF.
+const PROXY = { '^GSPC': 'SPY', '^IXIC': 'QQQ', '^DJI': 'DIA', '^RUT': 'IWM' }
+
+function useLive(active) {
+  const [live, setLive] = useState({})
+  useEffect(() => {
+    if (!active) return undefined
+    let timer
+    let alive = true
+    const tick = () =>
+      fetch('/api/live')
+        .then((r) => (r.ok ? r.json() : {}))
+        .catch(() => ({}))
+        .then((d) => {
+          if (!alive) return
+          setLive(d)
+          timer = setTimeout(tick, 1000)
+        })
+    tick()
+    return () => {
+      alive = false
+      clearTimeout(timer)
+    }
+  }, [active])
+  return active ? live : {}
+}
+
+function Tiles({ items, period, live }) {
   return (
     <div className="hm-grid">
       {items.map((t) => {
-        const v = t.chg[period]
+        const sym = PROXY[t.ticker] || t.ticker
+        const isLive = live[sym] != null
+        const v = isLive ? live[sym] : t.chg[period]
         return (
           <div className="hm-tile" key={t.ticker} style={{ background: color(v) }} title={`${t.ticker} · data ${t.date || '—'}`}>
             <b>{t.name}</b>
-            <strong>{v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`}</strong>
-            <small>{t.date ? t.date.slice(5).split('-').reverse().join('/') : 'tidak ada data'}</small>
+            <strong key={v} className={isLive ? 'hm-flash' : undefined}>{v == null ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`}</strong>
+            <small>{isLive ? `● LIVE ${sym}` : t.date ? t.date.slice(5).split('-').reverse().join('/') : 'tidak ada data'}</small>
           </div>
         )
       })}
@@ -30,6 +59,7 @@ export default function Heatmap() {
   const { data, error } = useStageData(api.heatmap)
   const [tab, setTab] = useState('world')
   const [period, setPeriod] = useState('1D')
+  const live = useLive(period === '1D')
   const sectors = data ? [...data.sectors].sort((a, b) => (b.chg[period] ?? -999) - (a.chg[period] ?? -999)) : []
 
   return (
@@ -50,12 +80,12 @@ export default function Heatmap() {
       {!data ? (
         <div className="hm-empty">{error ? 'Belum ada data heatmap. Tekan Generate (Layer 1).' : 'Memuat…'}</div>
       ) : tab === 'sector' ? (
-        <Tiles items={sectors} period={period} />
+        <Tiles items={sectors} period={period} live={live} />
       ) : (
         Object.entries(data.world).map(([region, items]) => (
           <div key={region}>
             <div className="hm-region">{region}</div>
-            <Tiles items={items} period={period} />
+            <Tiles items={items} period={period} live={live} />
           </div>
         ))
       )}

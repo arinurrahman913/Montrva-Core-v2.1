@@ -11,3 +11,5 @@
 .hm-tile strong{font-size:14px}
 .hm-tile small{font-size:9px;color:#ddd}
 .hm-empty{padding:14px 10px;color:#aaa;font-size:11px}
+.hm-flash{animation:hm-flash .6s ease-out}
+@keyframes hm-flash{from{background:rgba(255,255,255,.45)}to{background:transparent}}
