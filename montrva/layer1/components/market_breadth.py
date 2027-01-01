@@ -26,10 +26,11 @@ from ._util import ev, missing, th
 
 NAME = "market_breadth"
 DISPLAY_NAME = "Internal Universe Breadth"
-METHOD_VERSION = "1.0.0"
+METHOD_VERSION = "1.1.0"
 
 
 HISTORY_BARS = 120
+MAX_LAG_DAYS = 5  # ticker yang tertinggal lebih dari ini dari data terbaru dibuang
 MA_WINDOWS = (20, 50, 200)
 
 
@@ -98,17 +99,20 @@ def compute(price_cache: dict | None = None) -> ComponentReading:
         )
         return reading
 
+    usable = {t: df for t, df in price_cache.items() if df is not None and len(df) >= 200}
+    latest = max((df.index[-1].date() for df in usable.values()), default=None)
+    price_cache = {t: df for t, df in usable.items() if (latest - df.index[-1].date()).days <= MAX_LAG_DAYS}
+
     advances = 0
     declines = 0
     above_ma200 = 0
     total = 0
-    as_of = None
+    as_of = latest.isoformat() if latest else None
     for ticker, df in price_cache.items():
         if df is None or len(df) < 200:
             continue
         close = df["Close"]
         total += 1
-        as_of = df.index[-1].strftime("%Y-%m-%d")
         if float(close.iloc[-1]) > float(close.iloc[-2]):
             advances += 1
         elif float(close.iloc[-1]) < float(close.iloc[-2]):

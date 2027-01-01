@@ -60,7 +60,10 @@ LEAF_COMPONENTS = {
 }
 
 CONTEXT_SUMMARY_METHOD_VERSION = "1.0.0"
-LAYER_SCORE_METHOD_VERSION = "1.2.0"
+LAYER_SCORE_METHOD_VERSION = "1.3.0"
+# Bagian minimum dari total bobot yang harus terisi data layak. Di bawah ini
+# skor tidak diterbitkan (None). Titik awal, belum diuji historis.
+MIN_SCORE_COVERAGE = 0.6
 
 # Bobot kontribusi ke LayerScore final, jumlah = 1.0. market_sentiment
 # dikasih bobot kecil karena secara struktur sudah composite dari
@@ -175,7 +178,7 @@ def _compute_confidence(reading: ComponentReading, freshness: str | None) -> flo
 
 
 def _apply_contribution(name: str, reading: ComponentReading) -> None:
-    if reading.status != "ok" or reading.raw_score is None:
+    if reading.status != "ok" or reading.raw_score is None or reading.data_freshness == "stale":
         reading.contribution = None
         return
     weight = WEIGHTS.get(name, 0.0)
@@ -320,7 +323,7 @@ def _build_executive_summary(layer_score: LayerScore, components: dict[str, Comp
     return " ".join(clauses)
 
 
-def _build_layer_score(components: dict[str, ComponentReading]) -> LayerScore:
+def _build_layer_score(components: dict[str, ComponentReading]) -> LayerScore | None:
     included = []
     excluded = []
     for name in WEIGHTS:
@@ -331,12 +334,12 @@ def _build_layer_score(components: dict[str, ComponentReading]) -> LayerScore:
             excluded.append(name)
 
     total_weight = sum(c.weight for _, c in included)
-    if total_weight > 0:
-        # Renormalisasi: bobot komponen yang tidak ok tidak diam-diam
-        # menyeret skor ke default, cuma didistribusikan ulang ke yang ada.
-        final_score = sum(c.weighted for _, c in included) / total_weight
-    else:
-        final_score = 50.0  # tidak ada komponen ok sama sekali — netral, bukan 0
+    if total_weight < MIN_SCORE_COVERAGE:
+        return None  # data tidak cukup -- jangan diganti angka "netral"
+
+    # Renormalisasi: bobot komponen yang tidak ok tidak diam-diam
+    # menyeret skor ke default, cuma didistribusikan ulang ke yang ada.
+    final_score = sum(c.weighted for _, c in included) / total_weight
 
     contributions = [
         ScoreContribution(component=name, score=c.score, weight=c.weight, weighted=c.weighted)
@@ -345,7 +348,7 @@ def _build_layer_score(components: dict[str, ComponentReading]) -> LayerScore:
 
     if excluded:
         reasoning = (
-            f"Rata-rata tertimbang dari {len(included)}/{len(WEIGHTS)} komponen berstatus ok "
+            f"Rata-rata tertimbang dari {len(included)}/{len(WEIGHTS)} komponen yang ok dan tidak basi "
             f"(bobot dinormalisasi ulang ke {total_weight:.2f}). Dikecualikan: {', '.join(excluded)}."
         )
     else:
@@ -418,7 +421,9 @@ def _build_context_summary(components: dict, conflicts_found: list[str], layer_s
         reasons.append("Tidak ada konflik antar-indikator terdeteksi")
     reasons.append("Evidence lengkap untuk semua komponen berstatus ok" if n_ok else "Evidence terbatas — sebagian besar komponen tidak aktif")
 
-    executive_summary = _build_executive_summary(layer_score, components) if layer_score else ""
+    executive_summary = (
+        _build_executive_summary(layer_score, components) if layer_score
+        else f"Layer Score tidak tersedia: data layak kurang dari {MIN_SCORE_COVERAGE:.0%} bobot.")
 
     return ContextSummary(
         method_version=CONTEXT_SUMMARY_METHOD_VERSION,

@@ -171,11 +171,11 @@ def fetch_put_call() -> dict | None:
 
 def _fresh_enough(as_of: str) -> bool:
     if not as_of:
-        return True  # tanpa tanggal, percayakan ke pengguna
+        return False  # tanpa tanggal, umurnya tidak bisa diperiksa
     try:
         d = datetime.strptime(as_of[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
     except Exception:
-        return True
+        return False
     return (datetime.now(timezone.utc) - d).days <= AAII_MAX_AGE_DAYS
 
 
@@ -204,7 +204,7 @@ def read_manual() -> dict:
             }
 
     pcs = raw.get("put_call_score")
-    if isinstance(pcs, (int, float)):
-        out["put_call"] = {"score_0_100": float(pcs), "as_of": raw.get("put_call_as_of", "")}
+    if isinstance(pcs, (int, float)) and _fresh_enough(raw.get("put_call_as_of", "")):
+        out["put_call"] = {"score_0_100": _clamp(float(pcs)), "as_of": raw.get("put_call_as_of", "")}
 
     return out

@@ -69,11 +69,11 @@ def compute() -> ComponentReading:
     narrative = (
         f"Leader vs {BENCHMARK}: {lead_txt}. Laggard: {lag_txt} (relatif 1 bulan). {screening_implication}"
     )
-    rule = "ranking = relative_1m_pct vs SPY; leaders = 3 teratas, laggards = 3 terbawah"
+    rule = "ranking = relative_1m_pct vs SPY; leaders = 3 teratas, laggards = 3 terbawah; skor ikut mayoritas siklikal/defensif di leaders"
 
-    if leader in CYCLICAL:
+    if n_cyc > n_def:
         raw_score = RAW_SCORE_CYCLICAL_LEADS
-    elif leader in DEFENSIVE:
+    elif n_def > n_cyc:
         raw_score = RAW_SCORE_DEFENSIVE_LEADS
     else:
         raw_score = RAW_SCORE_NEUTRAL
@@ -94,8 +94,8 @@ def compute() -> ComponentReading:
         ],
         rule=rule,
         thresholds=[
-            th(f"cyclical leads → score {RAW_SCORE_CYCLICAL_LEADS:.0f} (XLK/XLY/XLF/XLI)", "in", 0),
-            th(f"defensive leads → score {RAW_SCORE_DEFENSIVE_LEADS:.0f} (XLP/XLU/XLV/XLRE)", "in", 0),
+            th(f"mayoritas siklikal di top 3 → score {RAW_SCORE_CYCLICAL_LEADS:.0f} (XLK/XLY/XLF/XLI)", "in", 0),
+            th(f"mayoritas defensif di top 3 → score {RAW_SCORE_DEFENSIVE_LEADS:.0f} (XLP/XLU/XLV/XLRE)", "in", 0),
         ],
         raw_score=raw_score,
     )

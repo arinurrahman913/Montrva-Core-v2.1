@@ -8,7 +8,7 @@ from ..sources import fred
 from ._util import ev, missing, source, th
 
 NAME = "inflation"
-METHOD_VERSION = "1.0.0"
+METHOD_VERSION = "1.1.0"
 
 
 def _yoy(obs, as_of):
@@ -52,7 +52,10 @@ def compute() -> ComponentReading:
             extra[key] = None
 
     trend = "naik" if change > 0.2 else "turun" if change < -0.2 else "stabil"
-    score = 100 - max(0.0, yoy - 2.0) * 25 + (-10 if trend == "naik" else 10 if trend == "turun" else 0)
+    # Menjauh dari target 2% ke arah mana pun dihukum; di bawah target, inflasi
+    # yang turun justru memburuk.
+    adjust = -10 if trend == "naik" else 10 if trend == "turun" else 0
+    score = 100 - abs(yoy - 2.0) * 25 + (adjust if yoy >= 2.0 else -adjust)
     score = min(100.0, max(0.0, score))
     summary = (f"Inflasi inti AS {yoy:.1f}% secara tahunan, dengan tren tiga bulan {trend}. "
                f"Pasar memperkirakan inflasi rata-rata {expected:.2f}% per tahun untuk 10 tahun ke depan.")
@@ -68,7 +71,7 @@ def compute() -> ComponentReading:
         sources=[source("FRED")],
         narrative=summary,
         evidence=[ev("core_cpi_yoy_pct", round(yoy, 2), as_of, "FRED CPILFESL (YoY)")],
-        rule="score = 100 - 25 x (inflasi inti YoY - 2); -10 jika naik >0.2pp/3 bulan, +10 jika turun; dibatasi 0-100",
+        rule="score = 100 - 25 x |inflasi inti YoY - 2|; +/-10 sesuai tren 3 bulan (mendekati target = +10); dibatasi 0-100",
         thresholds=[th("target The Fed", "<=", 2.0)],
         raw_score=score,
     )

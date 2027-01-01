@@ -15,7 +15,7 @@ from ..sources import fred
 from ._util import ev, missing, source, th
 
 NAME = "business_cycle_stage"
-METHOD_VERSION = "2.0.0"
+METHOD_VERSION = "2.1.0"
 
 RAW_SCORE = {"early-cycle": 90.0, "mid-cycle": 65.0, "late-cycle": 35.0, "recession": 10.0}
 
@@ -95,6 +95,19 @@ UNITS = {"CFNAIMA3": "indeks", "A191RL1Q225SBEA": "% (disetahunkan)", "SAHMREALT
 DAILY = {"T10Y3M", "T10YIE", "DCOILWTICO", "BAMLH0A0HYM2"}
 
 
+QUARTERLY = {"A191RL1Q225SBEA", "CP", "DRTSCILM", "DRCCLACBS"}
+WEEKLY = {"ICSA", "NFCI", "MORTGAGE30US"}
+
+
+def _max_age_days(sid):
+    """Umur maksimum observasi (dari tanggal awal periodenya) sebelum dianggap basi."""
+    if sid in QUARTERLY:
+        return 300
+    if sid in DAILY:
+        return 14
+    return 30 if sid in WEEKLY else 150
+
+
 def _back(obs, day, years):
     """Nilai N tahun sebelum `day`; None kalau tidak ada data yang cukup dekat."""
     target = date.fromisoformat(day) - timedelta(days=365 * years)
@@ -140,6 +153,8 @@ def compute() -> ComponentReading:
         for sid, label, mode, rule_fn in specs:
             try:
                 day, x, a = _read(sid, mode)
+                if (date.today() - date.fromisoformat(day)).days > _max_age_days(sid):
+                    raise ValueError("data basi")
                 if mode == "level" and a is None:
                     raise ValueError("data setahun lalu tidak ada")
                 vote = rule_fn(x, a)
