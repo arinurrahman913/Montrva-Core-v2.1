@@ -24,11 +24,13 @@ from .components import (
     commodity_signals,
     credit_spread,
     currency_dxy,
+    inflation,
     liquidity_conditions,
     macro_calendar,
     market_breadth,
     market_regime,
     money_flow,
+    real_rate,
     sector_rotation,
     volatility_index,
     yield_curve,
@@ -53,10 +55,12 @@ LEAF_COMPONENTS = {
     "volatility_index": volatility_index.compute,
     "market_breadth": market_breadth.compute,
     "credit_spread": credit_spread.compute,
+    "inflation": inflation.compute,
+    "real_rate": real_rate.compute,
 }
 
 CONTEXT_SUMMARY_METHOD_VERSION = "1.0.0"
-LAYER_SCORE_METHOD_VERSION = "1.1.0"
+LAYER_SCORE_METHOD_VERSION = "1.2.0"
 
 # Bobot kontribusi ke LayerScore final, jumlah = 1.0. market_sentiment
 # dikasih bobot kecil karena secara struktur sudah composite dari
@@ -68,20 +72,23 @@ LAYER_SCORE_METHOD_VERSION = "1.1.0"
 # ×0.90 (proporsi relatif dipertahankan) lalu credit_spread diberi 0.10 —
 # signifikan karena secara historis lebih prediktif dibanding banyak proksi
 # lain di sini, tapi tidak dominan.
+# +inflation & real_rate (31 Des 2026): 13 bobot lama diskalakan x0.84.
 WEIGHTS = {
-    "market_regime": 0.135,
-    "business_cycle_stage": 0.108,
-    "yield_curve": 0.09,
-    "volatility_index": 0.09,
-    "market_breadth": 0.09,
-    "liquidity_conditions": 0.09,
-    "credit_spread": 0.10,
-    "sector_rotation": 0.072,
-    "money_flow": 0.063,
-    "currency_dxy": 0.063,
-    "commodity_signals": 0.045,
-    "macro_calendar": 0.027,
-    "market_sentiment": 0.027,
+    "market_regime": 0.1134,
+    "business_cycle_stage": 0.0907,
+    "inflation": 0.09,
+    "credit_spread": 0.084,
+    "yield_curve": 0.0756,
+    "volatility_index": 0.0756,
+    "market_breadth": 0.0756,
+    "liquidity_conditions": 0.0756,
+    "real_rate": 0.07,
+    "sector_rotation": 0.0605,
+    "money_flow": 0.0529,
+    "currency_dxy": 0.0529,
+    "commodity_signals": 0.0378,
+    "macro_calendar": 0.0227,
+    "market_sentiment": 0.0227,
 }
 
 # Cadence (hari) menentukan batas data_freshness di _classify_freshness:
@@ -98,6 +105,8 @@ CADENCE_DAYS = {
     "money_flow": 1,
     "market_breadth": 1,
     "market_sentiment": 1,
+    "inflation": 30,
+    "real_rate": 1,
     "credit_spread": 1,          # BAMLH0A0HYM2 rilis harian (business day)
     "liquidity_conditions": 7,   # berbasis WALCL (mingguan), lebih sering dari M2SL (bulanan)
     "business_cycle_stage": 30,  # berbasis INDPRO (bulanan), paling sering dari GDP (kuartalan)
@@ -258,6 +267,8 @@ COMPONENT_LABEL_ID = {
     "macro_calendar": "Kalender makro",
     "market_sentiment": "Sentimen pasar",
     "credit_spread": "Credit spread",
+    "inflation": "Inflasi",
+    "real_rate": "Suku bunga riil",
 }
 
 

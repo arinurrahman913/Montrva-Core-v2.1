@@ -15,7 +15,7 @@ from ..sources import fred
 from ._util import ev, missing, source, th
 
 NAME = "business_cycle_stage"
-METHOD_VERSION = "1.0.0"
+METHOD_VERSION = "1.1.0"
 
 RAW_SCORE = {"early-cycle": 90.0, "mid-cycle": 65.0, "late-cycle": 35.0, "recession": 10.0}
 
@@ -27,6 +27,7 @@ def compute() -> ComponentReading:
         # posisi indeks), jadi kebal terhadap gap nilai '.' & panjang variabel.
         unrate_obs = fred.series_observations("UNRATE", limit=10)
         indpro_obs = fred.series_observations("INDPRO", limit=16)
+        claims_obs = fred.series_observations("ICSA", limit=20)  # klaim pengangguran mingguan
     except Exception as exc:
         return missing(NAME, "derived", f"FRED gagal ditarik: {exc}", method_version=METHOD_VERSION)
 
@@ -51,15 +52,27 @@ def compute() -> ComponentReading:
     else:
         stage = "mid-cycle"
 
+    # Rata-rata 4 minggu vs 4 minggu yang berakhir 13 minggu sebelumnya.
+    claims_4w = claims_change = None
+    if len(claims_obs) >= 17:
+        claims_4w = sum(v for _, v in claims_obs[:4]) / 4
+        base = sum(v for _, v in claims_obs[13:17]) / 4
+        claims_change = (claims_4w / base - 1) * 100
+    claims_rising = claims_change is not None and claims_change > 10
+
     narrative = (
         f"GDP QoQ {gdp_qoq:+.1f}% ({gdp_date}), Industrial Production {indpro_yoy:+.1f}% YoY "
         f"(proksi PMI, {indpro_date}), pengangguran {unrate_now:.1f}% "
         f"({'naik' if unrate_rising else 'stabil/turun'} vs 6 bulan lalu) → {stage}."
     )
+    if claims_change is not None:
+        narrative += (f" Klaim pengangguran (rata-rata 4 minggu) {claims_4w / 1000:.0f} ribu, "
+                      f"{claims_change:+.0f}% vs 13 minggu lalu{' — tenaga kerja melemah' if claims_rising else ''}.")
     rule = (
         "GDP QoQ < 0 & unemployment naik → recession; "
         "GDP QoQ > 2.5% & INDPRO YoY > 0 & unemployment tidak naik → early-cycle; "
-        "INDPRO YoY ≤ 0 & unemployment naik → late-cycle; selain itu → mid-cycle"
+        "INDPRO YoY ≤ 0 & unemployment naik → late-cycle; selain itu → mid-cycle; "
+        "skor -10 jika klaim pengangguran 4 minggu naik >10% vs 13 minggu lalu"
     )
 
     return ComponentReading(
@@ -70,6 +83,8 @@ def compute() -> ComponentReading:
             "indpro_yoy_pct": indpro_yoy,
             "unemployment_rate": unrate_now,
             "unemployment_rising": unrate_rising,
+            "claims_4w_avg": claims_4w,
+            "claims_change_13w_pct": claims_change,
         },
         status="ok",
         kind="derived",
@@ -89,5 +104,5 @@ def compute() -> ComponentReading:
             th("early-cycle butuh GDP QoQ di atas ini", ">", 2.5),
             th("unemployment dianggap naik jika delta 6bln di atas ini", ">", 0.2),
         ],
-        raw_score=RAW_SCORE[stage],
+        raw_score=max(0.0, RAW_SCORE[stage] - (10 if claims_rising else 0)),
     )

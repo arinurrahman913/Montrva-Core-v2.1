@@ -174,6 +174,26 @@ export function describeComponent(key, c) {
       }
     }
 
+    case 'inflation':
+      return {
+        hero: v.core_cpi_yoy_pct?.toFixed(1) ?? '—',
+        unit: '% YoY inti',
+        delta: { text: `${cap(v.trend)} · ${sgn(v.change_3m_pp)} pp/3bln`, dir: v.trend === 'naik' ? 'down' : v.trend === 'turun' ? 'up' : 'flat' },
+        stats: [{ l: 'Breakeven 10Y', v: `${v.breakeven_10y_pct}%` }],
+        trend: v.trend === 'naik' ? 'down' : v.trend === 'turun' ? 'up' : 'flat',
+        accent,
+      }
+
+    case 'real_rate':
+      return {
+        hero: v.real_yield_10y_pct?.toFixed(2) ?? '—',
+        unit: '% riil 10Y',
+        delta: { text: `${cap(v.level)} · ${sgn(v.change_30d_bps, 0)} bps/30h`, dir: v.change_30d_bps > 5 ? 'down' : v.change_30d_bps < -5 ? 'up' : 'flat' },
+        stats: [{ l: 'Fed Funds', v: `${v.fed_funds_pct}%` }],
+        trend: v.level === 'ketat' ? 'down' : v.level === 'longgar' ? 'up' : 'flat',
+        accent,
+      }
+
     case 'macro_calendar': {
       const top = (v.top_events || [])[0]
       const risk = v.event_risk || '—'
@@ -257,6 +277,8 @@ const COMPONENT_ICON = {
   market_breadth: 'bars',
   market_sentiment: 'mood',
   credit_spread: 'bond',
+  inflation: 'flame',
+  real_rate: 'dollar',
 }
 
 export function componentIcon(key) {

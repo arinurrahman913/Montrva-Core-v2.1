@@ -24,7 +24,7 @@ import ActionRulesView from './views/ActionRulesView'
 import { api } from './api'
 
 const TITLES = {
-  layer1: ['Layer 1 — Market Context', '13 komponen makro, membaca data/layer1_context.json'],
+  layer1: ['Layer 1 — Market Context', '15 komponen makro, membaca data/layer1_context.json'],
   screening: ['Screening', 'Filter kandidat dari universe mentah — data/screening.json'],
   evidence: ['Evidence', 'Fakta terverifikasi per ticker (price, fundamental, ownership, news, SEC filings)'],
   knowledge: ['Knowledge', '7-section profile per ticker, hasil sintesis Evidence'],
@@ -105,7 +105,7 @@ export default function App() {
             <div className="l1-head">
               <h1><i>L1</i><span>MARKET CONTEXT</span></h1>
               <p>MACRO &lt;GO&gt;</p>
-              <small>13 KOMPONEN MAKRO</small>
+              <small>15 KOMPONEN MAKRO</small>
             </div>
           ) : (
             <div>

@@ -776,6 +776,8 @@ const LABEL_MAP = {
   macro_calendar: 'Macro Calendar',
   market_sentiment: 'Market Sentiment',
   credit_spread: 'Credit Spread',
+  inflation: 'Inflation',
+  real_rate: 'Real Rate',
   // field evidence yang sering muncul
   distance_to_ma200_pct: 'Distance to MA200 (%)',
   gold_change_30d_pct: 'Gold Change 30D (%)',
