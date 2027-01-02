@@ -6,6 +6,7 @@ import MacroVisual from './MacroVisual'
 import { BreadthVisual, RegimeVisual, SentimentVisual } from './Layer1Visuals'
 import MoneyFlowVisual from './MoneyFlowVisual'
 import RealRateVisual from './RealRateVisual'
+import SectorRotationVisual from './SectorRotationVisual'
 
 const FRESHNESS_TONE = { fresh: 'ok', acceptable: 'warn', stale: 'bad' }
 
@@ -437,7 +438,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda || c.value?.ma_history || c.value?.price_history || c.value?.per_input || ['money_flow', 'real_rate'].includes(c._key || c.name) ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda || c.value?.ma_history || c.value?.price_history || c.value?.per_input || ['money_flow', 'real_rate', 'sector_rotation'].includes(c._key || c.name) ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -510,6 +511,8 @@ export default function Layer1ComponentModal({ component, onClose }) {
           {(c._key || c.name) === 'money_flow' && c.value?.sectors && <MoneyFlowVisual v={c.value} />}
 
           {(c._key || c.name) === 'real_rate' && c.value?.percentile_5y != null && <RealRateVisual v={c.value} />}
+
+          {(c._key || c.name) === 'sector_rotation' && c.value?.sectors && <SectorRotationVisual v={c.value} />}
 
           {c.value?.ladder && <CreditVisual v={c.value} />}
 
