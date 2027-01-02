@@ -1,6 +1,7 @@
 // Popup Layer Score gaya terminal: posisi rezim, atribusi per faktor, bukti historis.
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import Conviction from './Conviction'
 import { prettyLabel } from '../format'
 import './layer1score.css'
 
@@ -99,6 +100,8 @@ export default function Layer1ScorePanel({ ls }) {
         <section><h3>{next ? `Jarak ke ${next[0]}` : 'Posisi'}</h3><strong>{next ? (next[1] - score).toFixed(1) : 'Teratas'}</strong><small>poin</small></section>
         <section><h3>Drawdown historis</h3><strong className="down">{now ? `${signed(now[2])}%` : '—'}</strong><small>{now ? `Rata-rata 1 bulan, ${now[1]} sampel` : ''}</small></section>
       </div>
+
+      <Conviction ls={ls} history={history} />
 
       <div className="l1s-two">
         <section><h3>Tren skor</h3><Trend history={history} /></section>
