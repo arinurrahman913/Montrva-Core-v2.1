@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from ..contracts import ComponentReading
 from ..sources import yahoo
-from ._util import ev, missing, source, th
+from ._util import ev, interp, missing, source, th
 
 NAME = "market_regime"
-METHOD_VERSION = "1.1.0"  # Reasoning layer tambahan; formula MA tetap v1.0
+METHOD_VERSION = "1.2.0"
 
 RAW_SCORE = {"bull": 90.0, "sideways": 50.0, "bear": 10.0}
 
@@ -146,7 +146,7 @@ def compute() -> ComponentReading:
 
     dist_ma200_pct = (current - ma200) / ma200 * 100.0
     narrative = f"S&P 500 {current:,.0f}, {regime}. Jarak ke MA200: {dist_ma200_pct:+.1f}%."
-    rule = "price > MA50 > MA200 → bull; price < MA50 < MA200 → bear; selain itu → sideways (klasifikasi inti, tetap v1.0)"
+    rule = "price > MA50 > MA200 → bull; price < MA50 < MA200 → bear; selain itu → sideways (klasifikasi inti); skor bertahap dari jarak harga-MA50 (-2%..+2%) dan MA50-MA200 (-3%..+3%), 10..90"
 
     return ComponentReading(
         name=NAME,
@@ -165,5 +165,7 @@ def compute() -> ComponentReading:
         ],
         rule=rule,
         thresholds=[],  # klasifikasi ini urutan MA, bukan angka ambang tunggal
-        raw_score=RAW_SCORE[regime],
+        # Rata-rata dua jarak, supaya skor tidak melompat saat harga menyentuh MA.
+        raw_score=10.0 + 80.0 * (interp((current / ma50 - 1) * 100, [-2.0, 2.0], [0.0, 1.0])
+                                 + interp((ma50 / ma200 - 1) * 100, [-3.0, 3.0], [0.0, 1.0])) / 2,
     )

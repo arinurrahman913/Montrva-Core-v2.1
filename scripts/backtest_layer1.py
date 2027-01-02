@@ -32,6 +32,9 @@ COMPONENTS = ["yield_curve", "inflation", "liquidity_conditions", "credit_spread
 # Persentil butuh histori; di bawah jumlah observasi ini komponennya dilewati.
 MIN_OBS = {"BAMLH0A0HYM2": 250, "DFII10": 750}
 MIN_COMPONENTS = 7
+# Belum masuk dashboard; diuji di sini sebelum diberi bobot.
+CANDIDATES = ["net_liquidity", "vix_term"]
+CANDIDATE_WEIGHT = 0.05
 
 
 def load_fred(series_id: str) -> pd.Series:
@@ -100,7 +103,7 @@ class PointInTime:
 def score_at(pit: PointInTime, day: pd.Timestamp) -> dict:
     pit.asof = day
     scores = {}
-    for name in COMPONENTS:
+    for name in COMPONENTS + CANDIDATES:
         module = importlib.import_module(f"montrva.layer1.components.{name}")
         try:
             r = module.compute()
@@ -121,17 +124,21 @@ def run(pit: PointInTime, years: int) -> pd.DataFrame:
         month_ends = month_ends[month_ends > close.index[-1] - pd.DateOffset(years=years)]
         rows = []
         for i, day in enumerate(month_ends):
-            scores = score_at(pit, day)
+            found = score_at(pit, day)
+            scores = {n: v for n, v in found.items() if n not in CANDIDATES}
+            extra = {n: v for n, v in found.items() if n in CANDIDATES}
             if len(scores) >= MIN_COMPONENTS:
                 weight = sum(pipeline.WEIGHTS[n] for n in scores)
                 row = {"tanggal": day.date(), "n": len(scores),
                        "skor": sum(v * pipeline.WEIGHTS[n] for n, v in scores.items()) / weight}
+                row["skor_plus"] = ((row["skor"] * weight + CANDIDATE_WEIGHT * sum(extra.values()))
+                                    / (weight + CANDIDATE_WEIGHT * len(extra)))
                 for label, bars in (("1b", 21), ("3b", 63)):
                     path = close[close.index >= day].iloc[:bars + 1]
                     if len(path) == bars + 1:
                         row[f"ret_{label}"] = (path.iloc[-1] / path.iloc[0] - 1) * 100
                         row[f"dd_{label}"] = min(0.0, (path.iloc[1:].min() / path.iloc[0] - 1) * 100)
-                rows.append(row | scores)
+                rows.append(row | scores | extra)
             if i % 12 == 0:
                 print(f"  {day.date()} ...")
         return pd.DataFrame(rows)
@@ -156,7 +163,7 @@ def report(df: pd.DataFrame) -> None:
     print("\nRata-rata % ke depan per band skor:")
     print(table.to_string())
     print("\nKorelasi peringkat (positif = skor tinggi diikuti hasil lebih baik):")
-    names = ["skor"] + [c for c in COMPONENTS if c in df]
+    names = ["skor", "skor_plus"] + [c for c in COMPONENTS + CANDIDATES if c in df]
     ic = pd.DataFrame({c: [rank_corr(df[name], df[c]) for name in names] for c in cols}, index=names)
     print(ic.round(2).to_string())
     print(f"\nPatokan kasar: di bawah +/-{2 / len(df) ** 0.5:.2f} (1 bulan) atau "

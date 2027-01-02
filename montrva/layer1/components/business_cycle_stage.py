@@ -15,7 +15,7 @@ from ..sources import fred
 from ._util import ev, missing, source, th
 
 NAME = "business_cycle_stage"
-METHOD_VERSION = "2.2.0"
+METHOD_VERSION = "2.3.0"
 
 RAW_SCORE = {"early-cycle": 90.0, "mid-cycle": 65.0, "late-cycle": 35.0, "recession": 10.0}
 
@@ -75,12 +75,9 @@ GROUPS = {
         ("PCEPILFE", "Inflasi core PCE YoY", "yoy", _band(lambda x, a: x > 2.5)),
         ("FEDFUNDS", "Fed funds", "level", _band(lambda x, a: x > a, early=lambda x, a: x < 1.5)),
         ("TCU", "Utilisasi kapasitas", "level", _band(lambda x, a: x > 79, early=lambda x, a: x < 76 and x > a)),
-        ("T10YIE", "Ekspektasi inflasi 10 th", "level", _band(lambda x, a: x > 2.5)),
-        ("DCOILWTICO", "Minyak WTI YoY", "yoy", _band(lambda x, a: x > 20)),
         ("MORTGAGE30US", "Bunga KPR 30 th", "level", _band(lambda x, a: x > a and x > 6, early=lambda x, a: x < a - 1)),
     ],
     "Kredit & neraca": [
-        ("BAMLH0A0HYM2", "Spread high yield", "level", _band(lambda x, a: x > a + 0.5, rec=lambda x, a: x > 8, early=lambda x, a: x < a - 2)),
         ("NFCI", "Kondisi keuangan NFCI", "level", _band(lambda x, a: x > a, rec=lambda x, a: x > 0.5)),
         ("DRTSCILM", "Bank memperketat kredit", "level", _band(lambda x, a: x > 0, rec=lambda x, a: x > 40, early=lambda x, a: x < a - 30)),
         ("DRCCLACBS", "Tunggakan kartu kredit", "level", _band(lambda x, a: x > a)),

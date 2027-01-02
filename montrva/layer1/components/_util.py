@@ -46,6 +46,16 @@ def th(label: str, operator: str, value: float) -> Threshold:
     return Threshold(label=label, operator=operator, value=value)
 
 
+def interp(x: float, xs: list[float], ys: list[float]) -> float:
+    """Skor bertahap antar titik jangkar (datar di luar rentang), tanpa lompatan."""
+    if x <= xs[0]:
+        return ys[0]
+    for x0, x1, y0, y1 in zip(xs, xs[1:], ys, ys[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return ys[-1]
+
+
 def percentile_rank(values: list[float], current: float) -> float:
     """Fraksi nilai historis (termasuk current) yang <= current — 0 = current
     adalah nilai terendah dalam window, 1 = tertinggi. Dipakai komponen yang

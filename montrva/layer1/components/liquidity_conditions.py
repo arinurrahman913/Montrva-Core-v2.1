@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from ..contracts import ComponentReading
 from ..sources import fred
-from ._util import ev, missing, source, th
+from ._util import ev, interp, missing, source, th
 
 NAME = "liquidity_conditions"
 
@@ -43,14 +43,12 @@ def compute() -> ComponentReading:
         f"Neraca The Fed {'menyusut' if tightening else 'bertambah'} US${abs(walcl_chg) / 1000:,.1f} miliar "
         f"dalam tiga bulan, sementara uang beredar M2 tumbuh {m2_yoy:+.1f}% secara tahunan."
     )
-    rule = "WALCL turun vs ~3 bulan lalu → tightening; skor: not tightening & M2 YoY > 0 → 75, tightening → 25, selain itu → 50"
+    rule = "WALCL turun vs ~3 bulan lalu → tightening; skor bertahap dari perubahan WALCL 3 bulan: -1% = 25, 0% = 50, +1% = 75; dibatasi 50 jika M2 YoY <= 0"
 
-    if not tightening and m2_yoy > 0:
-        raw_score = 75.0
-    elif tightening:
-        raw_score = 25.0
-    else:
-        raw_score = 50.0
+    # Bertahap: perubahan neraca -1% .. +1% dalam 3 bulan -> 25 .. 75.
+    raw_score = interp(walcl_chg / walcl_prior * 100.0, [-1.0, 1.0], [25.0, 75.0])
+    if m2_yoy <= 0:
+        raw_score = min(raw_score, 50.0)
 
     return ComponentReading(
         name=NAME,

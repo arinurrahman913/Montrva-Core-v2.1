@@ -10,10 +10,10 @@ from datetime import date, timedelta
 
 from ..contracts import ComponentReading
 from ..sources import fred
-from ._util import ev, missing, source, th
+from ._util import ev, interp, missing, source, th
 
 NAME = "yield_curve"
-METHOD_VERSION = "1.1.0"
+METHOD_VERSION = "1.2.0"
 
 # raw_score: normal=100 (no recession-risk signal), flat=50, inverted=0
 RAW_SCORE = {"normal": 100.0, "flat": 50.0, "inverted": 0.0}
@@ -71,7 +71,7 @@ def compute() -> ComponentReading:
         f"Momentum 30h: {momentum} ({spread_delta_1m:+.2f}pp). "
         f"Implikasi: kurva {'sudah invert — recession risk tinggi' if spread < 0 else 'normal — pertumbuhan terjaga' if spread >= 0.25 else 'flattening — waspadai transisi'}."
     )
-    rule = "spread < 0 → inverted (recession signal); 0 ≤ spread < 0.25pp → flat; spread ≥ 0.25pp → normal"
+    rule = "spread < 0 → inverted (recession signal); 0 ≤ spread < 0.25pp → flat; spread ≥ 0.25pp → normal; skor bertahap: -0.10pp = 0, 0.125pp = 50, 0.35pp = 100"
 
     return ComponentReading(
         name=NAME,
@@ -105,5 +105,5 @@ def compute() -> ComponentReading:
             th("inverted (recession signal) jika spread di bawah ini", "<", 0.0),
             th("flat jika spread di bawah ini", "<", 0.25),
         ],
-        raw_score=RAW_SCORE[shape],
+        raw_score=interp(spread, [-0.10, 0.125, 0.35], [0.0, 50.0, 100.0]),
     )

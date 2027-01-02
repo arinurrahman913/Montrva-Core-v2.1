@@ -89,3 +89,23 @@ def test_fomc_counts_toward_event_risk(monkeypatch):
     monkeypatch.setattr(mc, "_indicators", lambda: ({}, []))
     r = mc.compute()
     assert r.raw_score == 40 and r.value["events"][0]["label"] == "FOMC"
+
+
+def test_interp_has_no_jumps():
+    from montrva.layer1.components._util import interp
+
+    assert interp(-5, [0, 1], [10, 20]) == 10 and interp(0.5, [0, 1], [10, 20]) == 15
+    assert interp(9, [0, 1, 2], [0, 50, 100]) == 100
+
+
+def test_candidates(monkeypatch):
+    from montrva.layer1.components import net_liquidity, vix_term
+
+    days = [(date(2026, 12, 30) - timedelta(weeks=i)).isoformat() for i in range(30)]
+    values = {"WALCL": 7_000_000.0, "WDTGAL": 800_000.0, "RRPONTSYD": 100.0}
+    monkeypatch.setattr(fred, "series_observations", lambda sid, limit=24: [(d, values[sid]) for d in days])
+    r = net_liquidity.compute()
+    assert r.raw_score == 50 and r.value["net_liquidity_musd"] == 6_100_000
+    monkeypatch.setattr(yahoo, "history", lambda *a, **k: frame("2026-12-31"))
+    assert vix_term.compute().raw_score == 35
+    assert abs(sum(p.WEIGHTS.values()) - 1) < 1e-9

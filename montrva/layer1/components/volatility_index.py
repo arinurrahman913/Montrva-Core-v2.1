@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from ..contracts import ComponentReading
 from ..sources import yahoo
-from ._util import ev, missing, source, th
+from ._util import ev, interp, missing, source, th
 
 NAME = "volatility_index"
 
@@ -33,7 +33,7 @@ def compute() -> ComponentReading:
         level = "normal"
 
     narrative = f"VIX {current:.1f}, {level} relatif terhadap median 5 tahun ({median_5y:.1f})."
-    rule = "VIX < 85% median 5th → low; VIX > 125% median 5th → high; selain itu → normal (median tahan spike, beda dari mean)"
+    rule = "VIX < 85% median 5th → low; VIX > 125% median 5th → high; selain itu → normal (median tahan spike, beda dari mean); skor bertahap: 0.70x median = 80, 1.05x = 55, 1.40x = 15"
 
     return ComponentReading(
         name=NAME,
@@ -52,5 +52,5 @@ def compute() -> ComponentReading:
             th("low jika VIX di bawah median 5y ×", "<", 0.85),
             th("high jika VIX di atas median 5y ×", ">", 1.25),
         ],
-        raw_score=RAW_SCORE[level],
+        raw_score=interp(current / median_5y, [0.70, 1.05, 1.40], [80.0, 55.0, 15.0]),
     )

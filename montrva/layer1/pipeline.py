@@ -60,7 +60,7 @@ LEAF_COMPONENTS = {
 }
 
 CONTEXT_SUMMARY_METHOD_VERSION = "1.0.0"
-LAYER_SCORE_METHOD_VERSION = "1.3.0"
+LAYER_SCORE_METHOD_VERSION = "1.4.0"
 # Bagian minimum dari total bobot yang harus terisi data layak. Di bawah ini
 # skor tidak diterbitkan (None). Titik awal, belum diuji historis.
 MIN_SCORE_COVERAGE = 0.6
@@ -91,8 +91,9 @@ WEIGHTS = {
     "currency_dxy": 0.0529,
     "commodity_signals": 0.0378,
     "macro_calendar": 0.0227,
-    "market_sentiment": 0.0227,
+    "market_sentiment": 0.0113,  # separuh: inputnya (VIX, breadth) sudah ditimbang sendiri
 }
+WEIGHTS = {name: w / sum(WEIGHTS.values()) for name, w in WEIGHTS.items()}
 
 # Cadence (hari) menentukan batas data_freshness di _classify_freshness:
 # harian dihitung dalam HARI BURSA, mingguan 1.5x/3x cadence (hari kalender),
