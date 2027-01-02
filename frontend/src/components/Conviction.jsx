@@ -1,5 +1,8 @@
-// Conviction: seberapa kompak sinyal Layer 1. Bukan probabilitas pasar naik.
-// Ambang di file ini adalah titik awal, belum diuji backtest.
+// Sinyal Risiko (diuji backtest) dan lima pilar (hanya gambaran).
+import { useEffect, useState } from 'react'
+
+// [kondisi, % turun >5% dalam 3 bulan 2012-2019, sama 2020-2026, % turun >10% seluruh periode]
+const EVIDENCE = [['Aman', 19, 13, 4], ['Campuran', 17, 37, null], ['Waspada', 42, 45, 20], ['Semua bulan', 24, 36, 12]]
 const PILLARS = [
   ['Tren & partisipasi', ['market_regime', 'market_breadth', 'money_flow', 'sector_rotation', 'market_sentiment']],
   ['Siklus & inflasi', ['business_cycle_stage', 'inflation']],
@@ -7,59 +10,54 @@ const PILLARS = [
   ['Kredit & volatilitas', ['credit_spread', 'volatility_index']],
   ['Lintas aset', ['currency_dxy', 'commodity_signals']],
 ]
-const LEVELS = ['Rendah', 'Sedang', 'Tinggi']
 
-export default function Conviction({ ls, history }) {
-  const pillars = PILLARS.map(([name, keys]) => {
-    const items = ls.contributions.filter((c) => keys.includes(c.component))
-    const w = items.reduce((s, c) => s + c.weight, 0)
-    const score = w ? items.reduce((s, c) => s + c.score * c.weight, 0) / w : null
-    const side = score == null ? null : score > 55 ? 1 : score < 45 ? -1 : 0
-    return { name, score, side }
-  })
-  const gap = ls.final_score - 50
-  const dir = gap >= 0 ? 1 : -1
-  const avail = pillars.filter((p) => p.score != null)
-  const agree = avail.filter((p) => p.side === dir).length
-  const ratio = avail.length ? agree / avail.length : 0
-
+export default function Conviction({ ls }) {
+  const [log, setLog] = useState([])
+  useEffect(() => {
+    fetch('/api/risk_signal').then((r) => r.json()).then((d) => setLog(Array.isArray(d) ? d : [])).catch(() => {})
+  }, [])
+  const now = log.at(-1)
   let days = 0
-  for (let i = history.length - 1; i >= 0 && history[i].band_label === ls.band_label; i--) days++
+  for (let i = log.length - 1; i >= 0 && log[i].signal === now.signal; i--) days++
+  const tone = now?.signal === 'Aman' ? 'up' : now?.signal === 'Waspada' ? 'down' : ''
 
-  const coverage = ls.contributions.reduce((s, c) => s + c.weight, 0)
-  const event = ls.contributions.find((c) => c.component === 'macro_calendar')
-  const eventNear = event != null && event.score <= 40
-
-  const points = (ratio >= 0.8 ? 2 : ratio >= 0.6 ? 1 : 0) + (Math.abs(gap) >= 12 ? 2 : Math.abs(gap) >= 5 ? 1 : 0) + (days >= 5 ? 1 : 0)
-  let level = points >= 4 ? 2 : points >= 2 ? 1 : 0
-  if (coverage < 0.8 || eventNear) level = Math.max(0, level - 1)
-  if (Math.abs(gap) < 3) level = 0
-
-  const tone = (side) => (side === 1 ? 'up' : side === -1 ? 'down' : '')
   return (
     <div className="l1s-two">
       <section>
-        <h3>Conviction: {LEVELS[level]}</h3>
-        <p><b>{agree} dari {avail.length} pilar</b> searah dengan skor ({dir > 0 ? 'positif' : 'negatif'}).</p>
-        <p>Jarak dari netral: {Math.abs(gap).toFixed(1)} poin.</p>
-        <p>Zona {ls.band_label}: {days} catatan harian berturut-turut.</p>
-        <p>Cakupan bobot data: {(coverage * 100).toFixed(0)}%.</p>
-        <p>Risiko event: {eventNear ? 'rilis penting dalam 3 hari, conviction diturunkan' : event ? 'tidak ada rilis penting dalam 3 hari' : 'data kalender tidak tersedia'}.</p>
-        <small>Mengukur kekompakan sinyal, bukan peluang pasar naik. Ambang belum diuji.</small>
+        <h3>Sinyal risiko 3 bulan</h3>
+        {now ? (
+          <>
+            <p><b className={tone} style={{ fontSize: 22 }}>{now.signal}</b> · {days} catatan harian</p>
+            <p>Skor {now.score.toFixed(1)}; likuiditas bersih {now.liquidity_change_13w_pct > 0 ? '+' : ''}{now.liquidity_change_13w_pct.toFixed(1)}% dalam 13 minggu. Data {now.date}.</p>
+          </>
+        ) : <p>Belum ada catatan. Jalankan refresh Layer 1.</p>}
+        <table>
+          <thead><tr><th>Kondisi</th><th>Turun &gt;5% 2012–19</th><th>2020–26</th><th>Turun &gt;10%</th></tr></thead>
+          <tbody>
+            {EVIDENCE.map(([name, a, b, deep]) => (
+              <tr key={name}>
+                <td>{name === now?.signal ? <b>▶ {name}</b> : name}</td><td>{a}%</td><td>{b}%</td><td>{deep == null ? '—' : `${deep}%`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <small>Peringatan risiko, bukan sinyal beli atau jual. Keyakinan sedang: aturan dipilih setelah melihat kedua periode. Skor backtest hanya memakai 8–11 komponen, tidak sama persis dengan skor sekarang.</small>
       </section>
       <section>
         <h3>Lima pilar</h3>
         <table>
           <thead><tr><th>Pilar</th><th>Skor</th><th>Arah</th></tr></thead>
           <tbody>
-            {pillars.map((p) => (
-              <tr key={p.name}>
-                <td>{p.name}</td><td>{p.score == null ? '—' : p.score.toFixed(0)}</td>
-                <td className={tone(p.side)}>{p.side == null ? 'tanpa data' : p.side === 1 ? 'Mendukung' : p.side === -1 ? 'Menahan' : 'Netral'}</td>
-              </tr>
-            ))}
+            {PILLARS.map(([name, keys]) => {
+              const items = ls.contributions.filter((c) => keys.includes(c.component))
+              const w = items.reduce((s, c) => s + c.weight, 0)
+              const score = w ? items.reduce((s, c) => s + c.score * c.weight, 0) / w : null
+              const [label, cls] = score == null ? ['tanpa data', ''] : score > 55 ? ['Mendukung', 'up'] : score < 45 ? ['Menahan', 'down'] : ['Netral', '']
+              return <tr key={name}><td>{name}</td><td>{score == null ? '—' : score.toFixed(0)}</td><td className={cls}>{label}</td></tr>
+            })}
           </tbody>
         </table>
+        <small>Gambaran komposisi skor saat ini; pilar belum diuji backtest.</small>
       </section>
     </div>
   )

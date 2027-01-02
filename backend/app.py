@@ -1107,6 +1107,13 @@ def api_benchmarks():
     return jsonify(out)
 
 
+@app.route("/api/risk_signal")
+def api_risk_signal():
+    path = DATA_DIR / "risk_signal.json"
+    body = path.read_text(encoding="utf-8") if path.exists() else "[]"
+    return app.response_class(body, mimetype="application/json")
+
+
 @app.route("/api/global_macro")
 def api_global_macro():
     path = DATA_DIR / "global_macro.json"
