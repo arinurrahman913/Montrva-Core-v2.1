@@ -16,7 +16,9 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,6 +80,10 @@ def main() -> int:
         try:
             heatmap.refresh()
             flow.refresh()
+            cache_file = ROOT / "dashboard" / "data" / "global_macro.json"
+            if not cache_file.exists() or time.time() - cache_file.stat().st_mtime > 20 * 3600:
+                subprocess.run([sys.executable, str(ROOT / "scripts" / "fetch_global_macro.py")],
+                               cwd=ROOT, timeout=600, check=False)
         except Exception as exc:
             print(f"Heatmap dilewati -- {exc}")
     finally:

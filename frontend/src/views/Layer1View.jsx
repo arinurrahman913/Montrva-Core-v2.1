@@ -11,6 +11,7 @@ import StatDetailModal from '../components/StatDetailModal'
 import Sparkline, { InputBar } from '../components/Sparkline'
 import Icon from '../components/Icon'
 import FollowMoney from '../components/FollowMoney'
+import GlobalMacro from '../components/GlobalMacro'
 import Heatmap from '../components/Heatmap'
 import { describeComponent, deltaArrow, componentIcon } from '../layer1meta'
 
@@ -32,7 +33,7 @@ export default function Layer1View() {
   const conf = data.context_summary?.confidence?.score
 
   const stats = [
-    { label: 'Layer Score', value: layerScore ? layerScore.final_score.toFixed(0) : '—', sub: layerScore?.band_label || null, bar: layerScore?.final_score, icon: 'gauge', accent: '#e8b84b', onClick: () => setStatDetail('score') },
+    { label: 'Layer Score AS', value: layerScore ? layerScore.final_score.toFixed(0) : '—', sub: layerScore?.band_label || null, bar: layerScore?.final_score, icon: 'gauge', accent: '#e8b84b', onClick: () => setStatDetail('score') },
     { label: 'Komponen', value: entries.length, sub: 'Indikator makro', bar: entries.length ? 100 : 0, icon: 'layers', accent: '#818CF8', onClick: () => setStatDetail('components') },
     { label: 'OK', value: `${ok}/${entries.length}`, sub: deg ? `${deg} bermasalah` : 'Semua aktif', segments: ok, tone: 'good', icon: 'check', accent: '#4ADE80', onClick: () => setStatDetail('ok') },
     { label: 'Degraded', value: deg, sub: deg ? 'Perlu dicek' : 'Tidak ada gangguan', bar: entries.length ? (deg / entries.length) * 100 : 0, tone: deg ? 'warn' : undefined, icon: 'alert', accent: '#FBBF7A', onClick: () => setStatDetail('degraded') },
@@ -62,6 +63,8 @@ export default function Layer1View() {
         )}
         <FollowMoney />
       </div>
+
+      <GlobalMacro />
 
       {data.context_summary && <SummaryPanel data={data} />}
 

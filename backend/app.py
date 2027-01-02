@@ -1107,6 +1107,13 @@ def api_benchmarks():
     return jsonify(out)
 
 
+@app.route("/api/global_macro")
+def api_global_macro():
+    path = DATA_DIR / "global_macro.json"
+    body = path.read_text(encoding="utf-8") if path.exists() else '{"regions": []}'
+    return app.response_class(body, mimetype="application/json")
+
+
 @app.route("/api/heatmap")
 def api_heatmap():
     path = DATA_DIR / "heatmap.json"
