@@ -352,7 +352,7 @@ def _build_layer_score(components: dict[str, ComponentReading]) -> LayerScore | 
             f"(bobot dinormalisasi ulang ke {total_weight:.2f}). Dikecualikan: {', '.join(excluded)}."
         )
     else:
-        reasoning = f"Rata-rata tertimbang dari semua {len(included)} komponen, semua berstatus ok."
+        reasoning = f"Rata-rata tertimbang dari semua {len(included)} komponen, semua berstatus ok dan tidak basi."
 
     final_rounded = round(final_score, 1)
     return LayerScore(

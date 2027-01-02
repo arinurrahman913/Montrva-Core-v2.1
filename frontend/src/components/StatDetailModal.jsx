@@ -59,7 +59,7 @@ function ScoreDetail({ ls }) {
         <div className="msection-title">Cara Hitung</div>
         <p className="narrative">
           Layer Score = rata-rata tertimbang skor tiap komponen (skala 0–100). Tiap komponen punya bobot; skornya
-          dikali bobot, dijumlahkan, lalu dibagi total bobot komponen yang aktif (berstatus ok).
+          dikali bobot, dijumlahkan, lalu dibagi total bobot komponen yang aktif (berstatus ok dan datanya tidak basi).
         </p>
         <p className="narrative" style={{ fontFamily: 'var(--mono)', fontSize: 13, marginTop: 10, color: 'var(--gold-hi)' }}>
           Σ(skor × bobot) ÷ Σ bobot = {totalWeighted.toFixed(1)} ÷ {totalWeight.toFixed(2)} = {ls.final_score.toFixed(0)}
@@ -69,6 +69,15 @@ function ScoreDetail({ ls }) {
             {ls.reasoning}
           </p>
         )}
+      </div>
+
+      <div className="msection">
+        <div className="msection-title">Cara Membaca</div>
+        <p className="narrative">
+          Skor ini gambaran risiko, bukan sinyal beli atau jual. Backtest akhir bulan 2012–2026 (11 dari 15
+          komponen) tidak menemukan kemampuan menebak return S&amp;P 500. Skor tinggi hanya cenderung diikuti
+          penurunan jangka pendek yang lebih kecil, dan hubungannya lemah.
+        </p>
       </div>
 
       <div className="msection">
