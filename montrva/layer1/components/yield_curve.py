@@ -86,6 +86,7 @@ def compute() -> ComponentReading:
             "yield_10y_delta_1m": yield_10y_delta_1m,
             "momentum": momentum,
             "as_of": date_spread,
+            "spread_history": [[d[:10], x] for d, x in reversed(obs_spread) if d[:10] >= target_3m],
         },
         status="ok",
         kind="direct",

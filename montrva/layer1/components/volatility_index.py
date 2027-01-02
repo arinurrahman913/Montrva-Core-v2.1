@@ -22,8 +22,14 @@ def compute() -> ComponentReading:
         # lebih sering terbaca "low". Median jauh lebih tahan outlier.
         median_5y = float(df["Close"].median())
         as_of = df.index[-1].strftime("%Y-%m-%d")
+        history = [[d.strftime("%Y-%m-%d"), round(float(c), 2)] for d, c in df["Close"].dropna().tail(252).items()]
     except Exception as exc:
         return missing(NAME, "direct", f"Yahoo ^VIX gagal ditarik: {exc}")
+
+    try:  # hanya untuk tampilan, tidak memengaruhi skor
+        vix3m = float(yahoo.history("^VIX3M", period="1mo")["Close"].dropna().iloc[-1])
+    except Exception:  # noqa: BLE001
+        vix3m = None
 
     if current < median_5y * 0.85:
         level = "low"
@@ -37,7 +43,7 @@ def compute() -> ComponentReading:
 
     return ComponentReading(
         name=NAME,
-        value={"vix": current, "median_5y": median_5y, "level": level},
+        value={"vix": current, "median_5y": median_5y, "level": level, "vix_history": history, "vix3m": vix3m},
         status="ok",
         kind="direct",
         sources=[source("Yahoo Finance")],

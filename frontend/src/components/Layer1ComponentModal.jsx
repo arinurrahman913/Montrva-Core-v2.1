@@ -3,7 +3,7 @@ import { ratingClass, prettyLabel } from '../format'
 import { describeComponent, deltaArrow, interpretationOf } from '../layer1meta'
 
 import MacroVisual from './MacroVisual'
-import { BreadthVisual, RegimeVisual, SentimentVisual } from './Layer1Visuals'
+import { BreadthVisual, RegimeVisual, SentimentVisual, VixVisual, YieldVisual } from './Layer1Visuals'
 import MoneyFlowVisual from './MoneyFlowVisual'
 import RealRateVisual from './RealRateVisual'
 import SectorRotationVisual from './SectorRotationVisual'
@@ -435,10 +435,13 @@ export default function Layer1ComponentModal({ component, onClose }) {
   const m = describeComponent(c._key || c.name, c)
   const interp = interpretationOf(c)
   const scoreVal = c.contribution ? c.contribution.score : c.raw_score
+  const key = c._key || c.name
+  const isVix = key === 'volatility_index' && c.value?.vix != null
+  const isYield = key === 'yield_curve' && c.value?.spread_10y_2y != null
 
   return (
     <div className="modal" onClick={(e) => e.target.classList.contains('modal') && onClose()}>
-      <div className={`modal-box bbg${c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda || c.value?.ma_history || c.value?.price_history || c.value?.per_input || ['money_flow', 'real_rate', 'sector_rotation'].includes(c._key || c.name) ? ' wide' : ''}`}>
+      <div className={`modal-box bbg${isVix || isYield || c.value?.signals || c.value?.assets || c.value?.ladder || c.value?.high_52w || c.value?.yoy_history || c.value?.walcl_history || c.value?.agenda || c.value?.ma_history || c.value?.price_history || c.value?.per_input || ['money_flow', 'real_rate', 'sector_rotation'].includes(c._key || c.name) ? ' wide' : ''}`}>
         <div className="modal-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2>{prettyLabel(c.name)}</h2>
@@ -532,7 +535,11 @@ export default function Layer1ComponentModal({ component, onClose }) {
 
           {c.value?.per_input && <SentimentVisual v={c.value} score={scoreVal} weight={c.contribution?.weight} />}
 
-          {c.narrative && !c.value?.agenda && !c.value?.ma_history && !c.value?.price_history && !c.value?.per_input && (
+          {isVix && <VixVisual v={c.value} />}
+
+          {isYield && <YieldVisual v={c.value} />}
+
+          {c.narrative && !isVix && !isYield && !c.value?.agenda && !c.value?.ma_history && !c.value?.price_history && !c.value?.per_input && (
             <div className="msection">
               <div className="msection-title">Penjelasan</div>
               <p className="narrative">{c.narrative}</p>
@@ -556,7 +563,7 @@ export default function Layer1ComponentModal({ component, onClose }) {
             </div>
           </div>
 
-          {!c.value?.signals && !c.value?.assets && !c.value?.high_52w && !c.value?.yoy_history && !c.value?.walcl_history && c.evidence?.length > 0 && (
+          {!isVix && !isYield && !c.value?.signals && !c.value?.assets && !c.value?.high_52w && !c.value?.yoy_history && !c.value?.walcl_history && c.evidence?.length > 0 && (
             <div className="msection">
               <div className="msection-title">Data &amp; sumber ({c.evidence.length})</div>
               <div className="table-wrap">

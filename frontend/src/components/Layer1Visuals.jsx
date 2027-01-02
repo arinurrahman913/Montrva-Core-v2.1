@@ -186,3 +186,83 @@ export function SentimentVisual({ v, score, weight }) {
     </Screen>
   )
 }
+
+export function VixVisual({ v }) {
+  const h = v.vix_history ?? []
+  const ratio = v.vix / v.median_5y
+  const low = v.median_5y * 0.85, high = v.median_5y * 1.25
+  const term = v.vix3m ? v.vix / v.vix3m : null
+  const [label, tone, view] = {
+    low: ['Tenang', UP, 'Premi lindung nilai murah. Kondisi mendukung aset berisiko, tetapi waspadai rasa aman berlebihan.'],
+    normal: ['Normal', FLAT, 'Volatilitas dalam rentang wajar. Eksposur dapat dipertahankan dengan disiplin risiko biasa.'],
+    high: ['Tertekan', DOWN, 'Pasar membayar mahal untuk perlindungan. Utamakan pengurangan risiko dan likuiditas.'],
+  }[v.level]
+  const flat = (n) => h.map(() => n)
+  return (
+    <Screen name="Volatilitas Pasar (CBOE VIX)" summary={`VIX ${num(v.vix, 2)}, rezim ${label.toLowerCase()}: ${signed((ratio - 1) * 100)}% terhadap median 5 tahun.`}>
+      <Kpi items={[
+        ['VIX', num(v.vix, 2), label, tone],
+        ['vs median 5 tahun', `${num(ratio, 2)}×`, `median ${num(v.median_5y, 2)}`, tone],
+        ['Gerak harian tersirat', `±${num(v.vix / Math.sqrt(252), 2)}%`, 'VIX ÷ √252', FLAT],
+        ['Gerak 30 hari tersirat', `±${num(v.vix / Math.sqrt(12), 2)}%`, 'VIX ÷ √12', FLAT],
+      ]} />
+      <Title>Tren 12 bulan dan batas rezim</Title>
+      <Lines dates={h.map((x) => x[0])} label="VIX 12 bulan" lines={[['VIX', '#ffa028', h.map((x) => x[1])], ['Batas tinggi', '#ff6b6b', flat(high)], ['Median 5 th', '#4fd1e0', flat(v.median_5y)], ['Batas rendah', '#33d17a', flat(low)]]} />
+      <div className="dxy-cols">
+        <div>
+          <Title>Struktur tenor</Title>
+          <Row label="VIX3M (3 bulan)" value={num(v.vix3m, 2)} />
+          <Row label="Rasio VIX / VIX3M" value={term == null ? '—' : `${num(term, 2)} · ${term < 1 ? 'Contango' : 'Backwardation'}`} tone={term == null ? '' : term < 1 ? UP : DOWN} />
+          <Row label="Jarak ke batas tinggi" value={`${signed(high - v.vix)} poin`} />
+        </div>
+        <div>
+          <Title>Pandangan analis</Title>
+          <p className="narrative">{view}</p>
+          <p className="narrative">Pemicu tinjau ulang: VIX di atas {num(high)} atau rasio tenor di atas 1,00.</p>
+        </div>
+      </div>
+      <p className="narrative">Sumber: Yahoo Finance (^VIX, ^VIX3M). Bukan saran investasi.</p>
+    </Screen>
+  )
+}
+
+export function YieldVisual({ v }) {
+  const h = v.spread_history ?? []
+  const bp = (n) => Math.round(n * 100)
+  const s = v.spread_10y_2y, d2 = v.yield_2y_delta_1m, d10 = v.yield_10y_delta_1m
+  const chg = bp(v.spread_delta_1m)
+  const side = d2 <= 0 && d10 <= 0 ? 'bull' : d2 >= 0 && d10 >= 0 ? 'bear' : 'twist'
+  const pattern = chg === 0 ? 'pergeseran paralel' : `${side} ${chg > 0 ? 'steepening' : 'flattening'}`
+  const [label, tone, view] = {
+    normal: ['Normal', UP, 'Sinyal resesi dari bentuk kurva tidak aktif. Kurva positif cenderung menopang margin perbankan.'],
+    flat: ['Datar', FLAT, 'Pasar melihat prospek pertumbuhan melemah. Selektif pada sektor siklikal.'],
+    inverted: ['Inversi', DOWN, 'Peringatan dini resesi aktif. Utamakan kualitas neraca dan sikap defensif.'],
+  }[v.shape]
+  return (
+    <Screen name="Kurva Imbal Hasil US Treasury" summary={`Spread 10Y–2Y ${signed(bp(s), 0)} bp, kurva ${label.toLowerCase()} dengan ${pattern} dalam sebulan.`}>
+      <Kpi items={[
+        ['UST 2 tahun', `${num(v.yield_2y, 2)}%`, `${signed(bp(d2), 0)} bp / 1 bln`, FLAT],
+        ['UST 10 tahun', `${num(v.yield_10y, 2)}%`, `${signed(bp(d10), 0)} bp / 1 bln`, FLAT],
+        ['Spread 10Y–2Y', `${signed(bp(s), 0)} bp`, label, tone],
+        ['Perubahan spread', `${signed(chg, 0)} bp`, `3 bln ${signed(bp(v.spread_delta_3m), 0)} bp`, FLAT],
+      ]} />
+      <Title>Spread 10Y–2Y, 3 bulan (bp)</Title>
+      <Lines dates={h.map((x) => x[0])} label="Spread 10Y-2Y" lines={[['Spread', '#4fd1e0', h.map((x) => bp(x[1]))], ['Ambang datar', '#ffa028', h.map(() => 25)], ['Inversi', '#ff6b6b', h.map(() => 0)]]} />
+      <div className="dxy-cols">
+        <div>
+          <Title>Dekomposisi 1 bulan</Title>
+          <Row label="2Y: lalu → kini" value={`${num(v.yield_2y - d2, 2)}% → ${num(v.yield_2y, 2)}%`} />
+          <Row label="10Y: lalu → kini" value={`${num(v.yield_10y - d10, 2)}% → ${num(v.yield_10y, 2)}%`} />
+          <Row label="Pola" value={pattern} tone={FLAT} />
+          <Row label="Jarak ke ambang datar" value={`${signed(bp(s) - 25, 0)} bp`} tone={s < 0.25 ? DOWN : ''} />
+        </div>
+        <div>
+          <Title>Pandangan analis</Title>
+          <p className="narrative">{view}</p>
+          <p className="narrative">Catatan risiko: kurva yang kembali positif setelah inversi belum berarti aman; resesi historisnya kerap mulai pada fase tersebut.</p>
+        </div>
+      </div>
+      <p className="narrative">Sumber: FRED DGS2, DGS10, T10Y2Y (per {v.as_of}). Bukan saran investasi.</p>
+    </Screen>
+  )
+}
