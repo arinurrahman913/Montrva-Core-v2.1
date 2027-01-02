@@ -29,7 +29,9 @@ def compute() -> ComponentReading:
     return ComponentReading(
         name=NAME,
         value={"real_yield_10y_pct": current, "change_30d_bps": round(change_bps), "fed_funds_pct": fed_funds,
-               "percentile_5y": pct, "level": level, "summary": summary},
+               "percentile_5y": pct, "level": level, "summary": summary,
+               # ~mingguan, urut lama -> baru, titik terbaru selalu ikut
+               "history": [[d[:10], v] for d, v in obs[::5]][::-1]},
         status="ok",
         kind="direct",
         method_version=METHOD_VERSION,
